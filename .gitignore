@@ -1,0 +1,53 @@
+# From engine/templates/repo/gitignore (Option P), plus the port's private folders.
+# Never commit copyrighted material: disc images, BIOS dumps, extracted game
+# files, or anything derived from them that contains the game's code or assets.
+*.iso
+*.ISO
+*.bin
+*.BIN
+*.cue
+*.img
+*.chd
+*.elf
+*.ELF
+extracted/
+asm/
+build/
+bios/
+# A BIOS dump anywhere, by its usual names (maintainer 2026-11-06: never in a repo).
+SCPH*
+scph*
+*.rom
+*.ROM
+*.rom0
+*.erom
+*.zip
+out/
+saves/
+
+# GoW II: the developer's disc copy (extracted from his CHD), the decrypted PS3 Collection files,
+# the analysis outputs (disc listings, movie frames) and the PS3 decryption scripts - all local only.
+disc/
+ps3_decrypted/
+tools/analysis/data/
+tools/analysis/ps3/
+
+# A game's own code in C++ - lifted, derived and reconstructed - is the game's,
+# regenerated from the player's disc by the tools: never committed.
+games/*/src/
+games/*/overlays/*/src/
+games/*/include/*/
+!games/*/include/ps2/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

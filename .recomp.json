@@ -1,0 +1,15 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "God of War II",
+  "wikidata": "Q2252689",
+  "system": "PS2",
+  "type": "recomp",
+  "original": [
+    { "region": "Europe", "serial": "SCES-54206" }
+  ],
+  "project": "God of War II Recompiled",
+  "status": "beta",
+  "targets": ["Windows"],
+  "toolchain": "ps2recomp-option-p",
+  "approach": "Static recompilation of the player's own disc on the first start, Vulkan renderer"
+}

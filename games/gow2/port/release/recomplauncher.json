@@ -1,0 +1,134 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "God of War II Recompiled",
+  "repo": "almost-drowned-rat/God-of-War-2-Recompiled",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your disc image of God of War II for the PS2, European release (SCES_542.06) - .chd or .iso",
+      "formats": [{ "type": "file", "extensions": ["chd", "iso"] }],
+      "check": { "iso9660": "SCES_542.06" }
+    }
+  ],
+  "prepare": {
+    "program": ["gow2_launcher.exe"],
+    "args": ["--image={input:game}", "--go", "--no-start"],
+    "env": { "RECOMP_NO_DIALOGS": "1" },
+    "label": "Unpacking your disc, translating and compiling the game for your PC (a few minutes, only once)",
+    "keeps_copy": true,
+    "done": ["{install}/data/build/stamp.txt", "{install}/game/disc/disc.idx"]
+  },
+  "start": {
+    "program": ["gow2_launcher.exe"]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{install}/pc_settings.ini" }]
+    }
+  ],
+  "folders": {
+    "saves": [{ "path": "{install}/memcard" }],
+    "logs": [{ "path": "{install}/data/logs" }]
+  },
+  "saves": ["{install}/memcard"],
+  "system": {
+    "windows": { "version": "10", "graphics": { "vulkan": "1.3" } }
+  },
+  "settings": [
+    {
+      "id": "display_mode", "label": "Display mode",
+      "help": "Fullscreen gives the game the screen to itself, borderless lets you switch apps quickly, windowed remembers its size and place. Alt+Enter switches in the game.",
+      "choices": [
+        { "label": "Fullscreen", "set": { "fullscreen": "on", "fullscreen_mode": "fullscreen" } },
+        { "label": "Borderless", "set": { "fullscreen": "on", "fullscreen_mode": "borderless" } },
+        { "label": "Windowed", "set": { "fullscreen": "off" } }
+      ]
+    },
+    {
+      "id": "aspect", "label": "Aspect ratio",
+      "help": "A wider picture: you see more of the world at the sides, nothing is stretched. 4:3 is the original.",
+      "choices": [
+        { "label": "4:3", "set": { "aspect": "4:3" } },
+        { "label": "16:9", "set": { "aspect": "16:9" } },
+        { "label": "16:10", "set": { "aspect": "16:10" } },
+        { "label": "21:9", "set": { "aspect": "21:9" } }
+      ],
+      "defaults": { "aspect": "4:3" }
+    },
+    {
+      "id": "frame_rate", "label": "Frame rate",
+      "help": "120 runs the game's logic at 120 per second: smoother on a 120 Hz screen, needs a strong CPU. 60 is the safe choice.",
+      "choices": [
+        { "label": "60", "set": { "logic_hz": "60" } },
+        { "label": "120", "set": { "logic_hz": "120" } }
+      ],
+      "defaults": { "logic_hz": "60" }
+    },
+    {
+      "id": "vsync", "label": "V-sync",
+      "help": "Waits for the screen's refresh: no tearing.",
+      "choices": [
+        { "label": "On", "set": { "vsync": "on" } },
+        { "label": "Off", "set": { "vsync": "off" } }
+      ]
+    },
+    {
+      "id": "antialiasing", "label": "Antialiasing",
+      "help": "Smoother edges. SSAA draws the picture larger and costs the most.",
+      "choices": [
+        { "label": "Off", "set": { "antialiasing": "off" } },
+        { "label": "FXAA", "set": { "antialiasing": "fxaa" } },
+        { "label": "SMAA", "set": { "antialiasing": "smaa" } },
+        { "label": "SSAA 2x", "set": { "antialiasing": "ssaa2" } },
+        { "label": "SSAA 4x", "set": { "antialiasing": "ssaa4" } }
+      ],
+      "defaults": { "antialiasing": "off" }
+    },
+    {
+      "id": "anisotropic", "label": "Anisotropic filter",
+      "help": "Textures seen at a flat angle stay sharp.",
+      "choices": [
+        { "label": "Off", "set": { "anisotropic": "off" } },
+        { "label": "2x", "set": { "anisotropic": "2" } },
+        { "label": "4x", "set": { "anisotropic": "4" } },
+        { "label": "8x", "set": { "anisotropic": "8" } },
+        { "label": "16x", "set": { "anisotropic": "16" } }
+      ],
+      "defaults": { "anisotropic": "off" }
+    },
+    {
+      "id": "upscaling", "label": "Upscaling",
+      "help": "A picture drawn smaller than the window: filtered up, or AMD FSR 1 (sharper edges).",
+      "choices": [
+        { "label": "Bilinear", "set": { "upscaling": "linear" } },
+        { "label": "FSR", "set": { "upscaling": "fsr1" } }
+      ],
+      "defaults": { "upscaling": "linear" }
+    },
+    {
+      "id": "texture_filtering", "label": "Texture filtering", "advanced": true,
+      "help": "Accurate filters textures exactly as the PS2, Fast by the graphics card (quicker, for weak graphics cards), Auto picks.",
+      "choices": [
+        { "label": "Auto", "set": { "texture_filtering": "auto" } },
+        { "label": "Accurate", "set": { "texture_filtering": "accurate" } },
+        { "label": "Fast", "set": { "texture_filtering": "fast" } }
+      ],
+      "defaults": { "texture_filtering": "auto" }
+    },
+    {
+      "id": "blood_stays", "label": "Blood stays",
+      "help": "Blood on the floor no longer fades.",
+      "choices": [
+        { "label": "Off", "set": { "blood_stays": "off" } },
+        { "label": "On", "set": { "blood_stays": "on" } }
+      ]
+    }
+  ],
+  "actions": [
+    { "id": "saves", "label": "Memory card", "help": "The game's saves.", "open": "saves" },
+    { "id": "logs", "label": "Logs", "help": "What the last runs did (useful in a bug report).", "open": "logs" }
+  ]
+}

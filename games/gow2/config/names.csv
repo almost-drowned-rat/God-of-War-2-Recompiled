@@ -1,0 +1,72 @@
+address,name,source
+0x002AFAE8,sceMpegDemuxPss,status table
+0x002B4F40,sceIpuSync,status table
+0x002B54F8,sceGsSyncPath,status table
+0x002CEEF0,ExecPS2,kernel service 0x07
+0x002CEF50,SetVTLBRefillHandler,kernel service 0x0D
+0x002CEF60,SetVCommonHandler,kernel service 0x0E
+0x002CEF80,AddIntcHandler,kernel service 0x10
+0x002CEF90,AddIntcHandler,kernel service 0x10
+0x002CEFA0,RemoveIntcHandler,kernel service 0x11
+0x002CEFB0,AddDmacHandler,kernel service 0x12
+0x002CEFC0,AddDmacHandler,kernel service 0x12
+0x002CEFD0,RemoveDmacHandler,kernel service 0x13
+0x002CEFE0,_EnableIntc,kernel service 0x14
+0x002CEFF0,_DisableIntc,kernel service 0x15
+0x002CF000,_EnableDmac,kernel service 0x16
+0x002CF010,_DisableDmac,kernel service 0x17
+0x002CF0A0,CreateThread,kernel service 0x20
+0x002CF0B0,DeleteThread,kernel service 0x21
+0x002CF0C0,StartThread,kernel service 0x22
+0x002CF0E0,ExitDeleteThread,kernel service 0x24
+0x002CF0F0,TerminateThread,kernel service 0x25
+0x002CF130,ChangeThreadPriority,kernel service 0x29
+0x002CF150,RotateThreadReadyQueue,kernel service 0x2B
+0x002CF190,GetThreadId,kernel service 0x2F
+0x002CF1A0,ReferThreadStatus,kernel service 0x30
+0x002CF1C0,SleepThread,kernel service 0x32
+0x002CF1D0,WakeupThread,kernel service 0x33
+0x002CF210,SuspendThread,kernel service 0x37
+0x002CF230,ResumeThread,kernel service 0x39
+0x002CF280,EndOfHeap,kernel service 0x3E
+0x002CF2A0,CreateSema,kernel service 0x40
+0x002CF2B0,DeleteSema,kernel service 0x41
+0x002CF2C0,SignalSema,kernel service 0x42
+0x002CF2E0,WaitSema,kernel service 0x44
+0x002CF2F0,PollSema,kernel service 0x45
+0x002CF340,SetOsdConfigParam,kernel service 0x4A
+0x002CF350,GetOsdConfigParam,kernel service 0x4B
+0x002CF400,Deci2Call_alt,kernel service 0x56
+0x002CF450,GetMemorySize_or_rfu,kernel service 0x5B
+0x002CF520,FlushCache,kernel service 0x64
+0x002CF570,RFU107,kernel service 0x6B
+0x002CF5B0,RFU111,kernel service 0x6F
+0x002CF5C0,GsGetIMR,kernel service 0x70
+0x002CF5E0,GsPutIMR,kernel service 0x71
+0x002CF610,SetVSyncFlag,kernel service 0x73
+0x002CF620,SetSyscall,kernel service 0x74
+0x002CF640,SifDmaStat,kernel service 0x76
+0x002CF660,SifSetDma,kernel service 0x77
+0x002CF670,iSifSetDma,kernel service -0x77
+0x002CF680,SifSetDChain,kernel service 0x78
+0x002CF690,iSifSetDChain,kernel service -0x78
+0x002CF6A0,SifSetReg,kernel service 0x79
+0x002CF6B0,SifGetReg,kernel service 0x7A
+0x002CF6D0,Deci2Call,kernel service 0x7C
+0x002CF700,RFU127,kernel service 0x7F
+0x002CF710,RFU082,kernel service 0x82
+0x002D2778,sceSifBindRpc,status table
+0x002D2958,sceSifCallRpc,status table
+0x002D4768,EnableIntr,status table
+0x002D4860,RFU083,kernel service 0x83
+0x002D4978,SetSyscall,kernel service 0x74
+0x002D49E0,SetSyscall,kernel service 0x74
+0x002D49F0,MachineType_or_rfu,kernel service 0x5A
+0x002D4A38,GetMemorySize_or_rfu,kernel service 0x5B
+0x002D4BC8,SetSyscall,kernel service 0x74
+0x002D4BD8,MachineType_or_rfu,kernel service 0x5A
+0x002D4C20,GetMemorySize_or_rfu,kernel service 0x5B
+0x002D5DF0,MachineType_or_rfu,kernel service 0x5A
+0x002D5E38,GetMemorySize_or_rfu,kernel service 0x5B
+0x002D5E48,SetSyscall,kernel service 0x74
+0x002D5F20,Deci2Call_alt,kernel service 0x56
