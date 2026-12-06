@@ -12,7 +12,7 @@
     }
   ],
   "prepare": {
-    "program": ["gow2_launcher.exe"],
+    "program": ["gow2_launcher.exe", "GoW2-x86_64.AppImage", "gow2_launcher"],
     "args": ["--image={input:game}", "--go", "--no-start"],
     "env": { "RECOMP_NO_DIALOGS": "1" },
     "label": "Unpacking your disc, translating and compiling the game for your PC (a few minutes, only once)",
@@ -20,7 +20,7 @@
     "done": ["{install}/data/build/stamp.txt", "{install}/game/disc/disc.idx"]
   },
   "start": {
-    "program": ["gow2_launcher.exe"]
+    "program": ["gow2_launcher.exe", "GoW2-x86_64.AppImage", "gow2_launcher"]
   },
   "config": [
     {
@@ -35,7 +35,8 @@
   },
   "saves": ["{install}/memcard"],
   "system": {
-    "windows": { "version": "10", "graphics": { "vulkan": "1.3" } }
+    "windows": { "version": "10", "graphics": { "vulkan": "1.3" } },
+    "linux": { "glibc": "2.35", "graphics": { "vulkan": "1.3" } }
   },
   "settings": [
     {
