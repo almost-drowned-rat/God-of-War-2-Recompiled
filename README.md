@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/almost-drowned-rat/God-of-War-2-Recompiled/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/almost-drowned-rat/God-of-War-2-Recompiled?include_prereleases&label=release"></a>
+  <a href="https://github.com/almost-drowned-rat/God-of-War-2-Recompiled/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/almost-drowned-rat/God-of-War-2-Recompiled?include_prereleases&label=release"></a>
   <img alt="Open beta" src="https://img.shields.io/badge/status-open%20beta-orange">
   <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-informational">
   <img alt="Vulkan 1.3" src="https://img.shields.io/badge/renderer-Vulkan%201.3-red">
@@ -57,7 +57,7 @@ inside the game.
 
 ## Play in three steps
 
-1. **Download** `gow2_launcher.exe` from the [latest release](https://github.com/almost-drowned-rat/God-of-War-2-Recompiled/releases/latest) into a folder you can write to.
+1. **Download** `gow2_launcher.exe` from the [latest release](https://github.com/almost-drowned-rat/God-of-War-2-Recompiled/releases/tag/v0.4.0) into a folder you can write to.
 2. **Start it and pick your disc image** - *God of War II* (Europe/PAL, SCES-54206) as ISO or CHD.
 3. **Press Go and wait once (about 12-15 minutes)** while your game is translated and compiled - then play. Every later
    start goes straight in.
@@ -95,8 +95,8 @@ recompilation toolkit - the same one as [Zone of the Enders Recompiled](https://
 ## Getting started
 
 Direct downloads of the latest release:
-[`gow2_launcher.exe`](https://github.com/almost-drowned-rat/God-of-War-2-Recompiled/releases/latest/download/gow2_launcher.exe) ·
-[`GoW2-windows-x86_64.zip`](https://github.com/almost-drowned-rat/God-of-War-2-Recompiled/releases/latest/download/GoW2-windows-x86_64.zip)
+[`gow2_launcher.exe`](https://github.com/almost-drowned-rat/God-of-War-2-Recompiled/releases/download/v0.4.0/gow2_launcher.exe) ·
+[`GoW2-windows-x86_64.zip`](https://github.com/almost-drowned-rat/God-of-War-2-Recompiled/releases/download/v0.4.0/GoW2-windows-x86_64.zip)
 
 1. Download `gow2_launcher.exe` from the [Releases](../../releases) page and put it in a folder you can write to
    (not *Program Files*) - the game keeps its saves and settings in that folder. (`GoW2-windows-x86_64.zip` is the
