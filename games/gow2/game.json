@@ -1,7 +1,7 @@
 {
   "name": "God of War II (SCES-54206)",
   "title": "God of War II",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "iso": "../../disc/gow2_eu.iso",
   "executable": "SCES_542.06",
   "iop_modules": ["989NOMID.IRX", "SMPD.IRX"],
