@@ -48,7 +48,7 @@ inside the game.
 | 🕹️ | **60 Hz and 120 Hz** | - the PAL game at 60 Hz everywhere (movies at their own speed)<br>- FRAME RATE 120: the game's logic at 120 per second |
 | 🖥️ | **Resolution and widescreen** | - render resolution up to 4.5x (2880x2160)<br>- 16:9, 16:10 and 21:9 - widened, never stretched<br>- window, fullscreen or borderless |
 | ✨ | **Post processing** | - antialiasing (FXAA, SMAA, SSAA 2x / 4x)<br>- anisotropic filter<br>- bloom and its strength<br>- upscaling filter |
-| 🩸 | **Game enhancements** | - BETTER SHADOWS<br>- NATURAL SHADOWS<br>- BLOOD STAYS: blood on the floor no longer fades<br>- each on or off |
+| 🩸 | **Enhancements** | - BETTER SHADOWS<br>- NATURAL SHADOWS<br>- BLOOD STAYS: blood on the floor no longer fades<br>- each on or off |
 | 🧰 | **RECOMP OPTIONS** | - a settings menu inside the game's own OPTIONS menu<br>- drawn in the game's own style<br>- on the title screen and in the pause menu |
 | 🌍 | **Languages** | - English, French, German, Italian, Spanish and Russian (texts and voices)<br>- chosen in OPTIONS, no language screen at the start |
 | 🎮 | **Controls** | - a controller works as a DualShock 2, with rumble<br>- keyboard, with BUTTON MAPPING<br>- Alt+Enter: window or fullscreen<br>- F1: the performance overlay |
@@ -134,15 +134,15 @@ and **Button Mapping**), **Language** and **RECOMP OPTIONS**. RECOMP OPTIONS ope
 |---|---|
 | POST PROCESSING | antialiasing (FXAA, SMAA, SSAA 2x / 4x), anisotropic filter, bloom + strength, upscaling (bilinear / FSR 1) |
 | DISPLAY | display mode (window / fullscreen / borderless), render resolution (standard sizes up to 4.5x), aspect ratio (4:3, 16:9, 16:10, 21:9 - the picture widened, never stretched) |
-| PERFORMANCE | V-sync, FPS, frame time, game speed (each on or off; shown in a corner); **FRAME RATE** 60 / 120; **VU FLOAT** PCSX2 / EXACT |
+| PERFORMANCE | V-sync, FPS, frame time, game speed (each on or off; shown in a corner); **FRAME RATE** 60 / 120; **VU FLOAT** FAST / EXACT |
 | RENDERING | texture filtering (accurate / fast / auto), **ALPHA TEST** (accurate / fast), shader compile mode, shader notice |
-| GAME ENHANCEMENTS | BETTER SHADOWS, NATURAL SHADOWS, BLOOD STAYS |
+| ENHANCEMENTS | BETTER SHADOWS, NATURAL SHADOWS, BLOOD STAYS |
 
 Up / down chooses a line, left / right changes it, **Square** sets a line back to its default, **Triangle** goes back.
 
 - **FRAME RATE 120** runs the game's logic at 120 per second - smoother motion on a 120 Hz display; it needs a
   strong CPU.
-- **VU FLOAT** chooses how the PS2's vector unit rounds: PCSX2 (faster, like the PCSX2 emulator) or EXACT.
+- **VU FLOAT** chooses how the PS2's vector unit rounds: FAST (relaxed, faster; a few pixels may differ) or EXACT (as on the console).
 - **Texture filtering FAST** uses the graphics card's own filtering: lighter on weak graphics cards (for example
   handhelds), not bit-exact.
 

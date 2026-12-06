@@ -301,13 +301,35 @@ struct TitleMenu {
     int pass = 0;               // pictures left while a press goes through to the game
 } g_title;
 
+// A game function called from our hooks: on the running thread's own context, its registers put back afterwards
+// (as a call that keeps them) - but not its run state: the loop budget and the blank timer's 'attention' stay as the
+// call left them. A copy of the context (as before) is not the scheduler's current thread: a loop head in the
+// callee with its budget spent stopped the game (Linux test 2026-12-06, the sound request under 0x2C67EC after a
+// change on our pause OPTIONS). Returns the callee's v0.
+template <typename Setup, typename Callee>
+u64 CallGame(lifted::Context& c, Setup setup, Callee callee) {
+    const lifted::Context saved = c;
+    setup(c);
+    callee(c);
+    const u64 v0 = c.r[2];
+    const s64 budget = c.budget;
+    const u32 attention = c.attention;
+    c = saved;
+    c.budget = budget;
+    c.attention = attention;
+    return v0;
+}
+
 void SetVar(lifted::Context& c, u32 inst, u32 name, u32 value) {
-    lifted::Context k = c;
-    k.r[4] = inst;
-    k.r[5] = name;
-    k.r[6] = g_string_type;
-    k.r[7] = value;
-    F_00151FB0(k);
+    CallGame(
+        c,
+        [&](lifted::Context& k) {
+            k.r[4] = inst;
+            k.r[5] = name;
+            k.r[6] = g_string_type;
+            k.r[7] = value;
+        },
+        [](lifted::Context& k) { F_00151FB0(k); });
 }
 
 u32 PoolString(const Movie& m, const char* s) {
@@ -319,11 +341,13 @@ bool GotoLabel(lifted::Context& c, const Movie& m, u32 inst, const char* label) 
     if (!inst) return false;
     const u32 s = PoolString(m, label);
     if (!s) return false;
-    lifted::Context k = c;
-    k.r[4] = s;
-    k.r[5] = inst;
-    F_001520E8(k);
-    const s32 frame = s32(u32(k.r[2]));
+    const s32 frame = s32(u32(CallGame(
+        c,
+        [&](lifted::Context& k) {
+            k.r[4] = s;
+            k.r[5] = inst;
+        },
+        [](lifted::Context& k) { F_001520E8(k); })));
     if (frame < 0) return false;
     generated::Write32(inst + 0x14u, u32(frame));
     generated::Write16(inst + 0x18u, 0x82u);
@@ -850,10 +874,13 @@ void WidescreenFrame(lifted::Context& c) {
     if (!object || object >= 0x02000000u) return;
     const bool on = G32(kWideFlag) != 0;
     if (on != want || (want && G32(object + 0x3B4u) == 0)) {
-        lifted::Context k = c;
-        k.r[4] = object;
-        k.r[5] = want ? 1u : 0u;
-        F_001E17B0(k);
+        CallGame(
+            c,
+            [&](lifted::Context& k) {
+                k.r[4] = object;
+                k.r[5] = want ? 1u : 0u;
+            },
+            [](lifted::Context& k) { F_001E17B0(k); });
     }
     if (want) {
         u32 bits;
@@ -966,21 +993,22 @@ void RegisterOptionsPage() {
     rate.restart = true;
     opt::AddPortLine(rate);
     // VU FLOAT on PERFORMANCE (the maintainer 2026-12-05: "as long as no visible difference, the logical choice"):
-    // the VU1 programs' floats as PCSX2 computes them (DEFAULT, +13 % at 1080p/120; a few geometry pixels differ by
-    // up to 4 levels, never the HUD) or EXACT (the console's, every pixel; the pixel references run with it). Both
-    // VU1 code variants are in the exe (game.json vu_float_option); the host chooses once at start, so after a
-    // restart. VU0 micro and the EE's macro VU0 stay exact either way.
+    // the VU1 programs' floats relaxed (FAST, the default, +13 % at 1080p/120; a few geometry pixels differ by up to 4
+    // levels, never the HUD) or EXACT (the console's, every pixel; the pixel references run with it). Both VU1 code
+    // variants are in the exe (game.json vu_float_option); the host chooses once at start, so after a restart. VU0
+    // micro and the EE's macro VU0 stay exact either way. The value was "PCSX2" until 2026-12-06 (the maintainer: no
+    // emulator name): an ini with "pcsx2" still reads as FAST (anything but "exact" is).
     opt::PortLine vu_float;
     vu_float.page = opt::kRate;
     vu_float.label = "VU FLOAT";
-    vu_float.values = {"PCSX2", "EXACT"};
+    vu_float.values = {"FAST", "EXACT"};
     vu_float.get = [] {
-        return ps2host::Setting("vu_float", "pcsx2") == "exact" ? std::string("EXACT") : std::string("PCSX2");
+        return ps2host::Setting("vu_float", "fast") == "exact" ? std::string("EXACT") : std::string("FAST");
     };
     vu_float.step = [](int) {
-        ps2host::SetSetting("vu_float", ps2host::Setting("vu_float", "pcsx2") == "exact" ? "pcsx2" : "exact");
+        ps2host::SetSetting("vu_float", ps2host::Setting("vu_float", "fast") == "exact" ? "fast" : "exact");
     };
-    vu_float.reset = [] { ps2host::SetSetting("vu_float", "pcsx2"); };
+    vu_float.reset = [] { ps2host::SetSetting("vu_float", "fast"); };
     vu_float.restart = true;
     opt::AddPortLine(vu_float);
     // ALPHA TEST on RENDERING (ApplyAlphaTest): ACCURATE / FAST.

@@ -441,8 +441,12 @@ void MainRoutine(lifted::Context& c) {
 // the boot's first 7 s). The EE never waits there, so in real time the IOP got only its once-a-frame slice: one RPC
 // turn per blank, ~580 of them. As the console's IOP runs beside the spinning EE, the loop's body first gives the IOP
 // a slice and takes its replies (RunIopBetweenSteps; real time only - virtual time and the JOINED gate unchanged).
+// Only during the boot, until the first menu movie (MenuMovieSeen, as the fast boot): in the game's own loads (a save,
+// an area) it kept the music from starting - the bathhouse save silent (the maintainer's A/B 2026-12-06 evening: music
+// with loader_iop_slice=0, also with the fast boot on). Run setting loader_iop_slice=0 turns it off entirely.
 void LoaderWaitStep(lifted::Context& c) {
-    ps2host::RunIopBetweenSteps();
+    static const bool slice = ps2host::Setting("loader_iop_slice", "1") != "0";
+    if (slice && !gow2::MenuMovieSeen()) ps2host::RunIopBetweenSteps();
     F_0017F370(c);
 }
 
