@@ -340,10 +340,21 @@ void PlaySound(lifted::Context& c, const char* sound) {
     if (g_open) PlaySoundOn(c, *g_open, sound);
 }
 
-void SetVarText(lifted::Context& c, const Screen& s, const char* name, const char* value) {
-    const u32 n = PoolString(s.movie, name), v = PoolString(s.movie, value);
+// The title's shell scripts read their state as '/:ShellOptions_State' - the only spelling in its string pool (the
+// bare name is not there: a set by it did nothing, and leaving OPTIONS with Triangle stood on frame 80 whenever the
+// game's own handler did not catch the press - the maintainer 2026-12-06). So there the rooted name first, then the
+// bare; the pause's movie (its sets work) as before.
+bool SetVarText(lifted::Context& c, const Screen& s, const char* name, const char* value) {
+    u32 n = s.pause ? 0 : PoolString(s.movie, (std::string("/:") + name).c_str());
+    if (!n) n = PoolString(s.movie, name);
+    const u32 v = PoolString(s.movie, value);
     const u32 on = s.pause && g_pv.root ? g_pv.root : s.inst;
-    if (n && v && on) SetVar(c, on, n, v);
+    if (n && v && on) {
+        SetVar(c, on, n, v);
+        return true;
+    }
+    std::fprintf(stderr, "[menu] %s = %s NOT SET (name %08X value %08X instance %08X)\n", name, value, n, v, on);
+    return false;
 }
 
 void ShowKeys(const Movie& m, const std::vector<std::pair<u32, u16>>& keys, bool show) {
@@ -767,7 +778,9 @@ void TitleFrame(lifted::Context& c) {
     } else if (!want && g_title.on) {
         std::fprintf(stderr, "[menu] TITLE rows the game's\n");
         g_title.on = false;
-        ShowKeys(g_shell.movie, g_shell.movie.title_rows, true);
+        // Its rows back only while its main rows stay up (ours stepping aside there); leaving them, the game's
+        // animation would show them for a moment.
+        if (g_title.up && MovieValid(g_shell.movie)) ShowKeys(g_shell.movie, g_shell.movie.title_rows, true);
         ps2host::SetGameTexts({});
         ps2host::HoldGameInput(false);
         return;
@@ -809,9 +822,10 @@ void TitleFrame(lifted::Context& c) {
             const u32 n = PoolString(g_shell.movie, "/:ShellMenu_State"), v = PoolString(g_shell.movie, kDigits[g_title.row]);
             if (n && v) SetVar(c, g_title.inst, n, v);
             std::fprintf(stderr, "[menu] TITLE: the press to the game (row %d%s)\n", g_title.row, n && v ? "" : ", NOT SET");
+            // The game's rows stay hidden: shown here they stood in its animation to the next page (the maintainer
+            // 2026-12-06: "the old menu" flashed up on the way into OPTIONS). Back on its main rows ours take over.
             g_title.on = false;
             g_title.pass = kPassPictures;
-            ShowKeys(g_shell.movie, g_shell.movie.title_rows, true);
             ps2host::SetGameTexts({});
             ps2host::HoldGameInput(false);
             return;
