@@ -83,6 +83,7 @@ recompilation toolkit - the same one as [Zone of the Enders Recompiled](https://
 
 ## What you need
 
+| Requirement | Details |
 |---|---|
 | Processor | AVX2 |
 | Graphics | Vulkan 1.3 |
