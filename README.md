@@ -83,9 +83,7 @@ recompilation toolkit - the same one as [Zone of the Enders Recompiled](https://
 
 ## What you need
 
-| | Windows |
 |---|---|
-| System | Windows 10 / 11, 64-bit |
 | Processor | AVX2 |
 | Graphics | Vulkan 1.3 |
 | Game | your *God of War II* (Europe/PAL, SCES-54206) disc image, ISO or CHD |
