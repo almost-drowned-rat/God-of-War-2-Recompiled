@@ -30,7 +30,7 @@ A static recompilation of *God of War II* (PlayStation 2, Europe/PAL, SCES-54206
 renderer and a set of modern extras: higher resolutions, widescreen, antialiasing, a 120 Hz mode, and a settings menu
 inside the game.
 
-> **Open beta.** This is the first public release (v0.4.0). The game is playable, but expect bugs - reports are very
+> **Open beta.** This is the first public release (v0.4.1). The game is playable, but expect bugs - reports are very
 > welcome (see *Known issues*).
 
 > This project contains **no game data, no game code and no keys**. You need your own copy of the game (Europe/PAL
