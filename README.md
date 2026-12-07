@@ -45,7 +45,7 @@ inside the game.
 |---|---|---|
 | ⚙️ | **Native PC code, no emulator** | - the PS2's program translated to C++ ahead of time<br>- its vector units and the sound processor translated too<br>- no CPU emulation at run time<br>- the picture drawn with Vulkan<br>- window, input and sound through SDL3 |
 | 💿 | **Built from your own disc** | - your Europe/PAL disc image, ISO or CHD<br>- translated and compiled on your own PC<br>- one first start of about 12-15 minutes<br>- your disc unpacked into the `game` folder<br>- disc images only read, never changed<br>- keep the `game` folder and you need no disc image again |
-| 🕹️ | **60 Hz and 120 Hz** | - the PAL game at 60 Hz everywhere (movies at their own speed)<br>- FRAME RATE 120: the game's logic at 120 per second |
+| 🕹️ | **60 Hz and 120 Hz** | - the PAL game at 60 Hz (movies at their own speed)<br>- FRAME RATE 120: the game's logic at 120 per second |
 | 🖥️ | **Resolution and widescreen** | - render resolution up to 4.5x (2880x2160)<br>- 16:9, 16:10 and 21:9 - widened, never stretched<br>- window, fullscreen or borderless |
 | ✨ | **Post processing** | - antialiasing (FXAA, SMAA, SSAA 2x / 4x)<br>- anisotropic filter<br>- bloom and its strength<br>- upscaling filter |
 | 🩸 | **Enhancements** | - BETTER SHADOWS<br>- NATURAL SHADOWS<br>- BLOOD STAYS: blood on the floor no longer fades<br>- each on or off |
