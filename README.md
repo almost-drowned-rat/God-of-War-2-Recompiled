@@ -182,9 +182,7 @@ Up / down chooses a line, left / right changes it, **Square** sets a line back t
 
 - This is an **open beta**. If something looks or sounds wrong, please open an issue with the log - I will try to
   fix each one as fast as I can.
-- Only the **Europe/PAL** disc (SCES-54206) is supported.
-- **FRAME RATE 120** may not hold 120 in heavy fights on every CPU; 60 is the safe choice.
-- **Windows** only for now.
+- **FRAME RATE 120** is only a placeholder at the moment, it does work but for choose for your own sake **60**, it is the better choice.
 
 ## Building from source
 
