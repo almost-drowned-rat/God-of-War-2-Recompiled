@@ -55,7 +55,8 @@
         { "label": "4:3", "set": { "aspect": "4:3" } },
         { "label": "16:9", "set": { "aspect": "16:9" } },
         { "label": "16:10", "set": { "aspect": "16:10" } },
-        { "label": "21:9", "set": { "aspect": "21:9" } }
+        { "label": "21:9", "set": { "aspect": "21:9" } },
+        { "label": "32:9", "set": { "aspect": "32:9" } }
       ],
       "defaults": { "aspect": "4:3" }
     },
@@ -74,17 +75,16 @@
       "choices": [
         { "label": "On", "set": { "vsync": "on" } },
         { "label": "Off", "set": { "vsync": "off" } }
-      ]
+      ],
+      "defaults": { "vsync": "on" }
     },
     {
       "id": "antialiasing", "label": "Antialiasing",
-      "help": "Smoother edges. SSAA draws the picture larger and costs the most.",
+      "help": "Smoother edges.",
       "choices": [
         { "label": "Off", "set": { "antialiasing": "off" } },
         { "label": "FXAA", "set": { "antialiasing": "fxaa" } },
-        { "label": "SMAA", "set": { "antialiasing": "smaa" } },
-        { "label": "SSAA 2x", "set": { "antialiasing": "ssaa2" } },
-        { "label": "SSAA 4x", "set": { "antialiasing": "ssaa4" } }
+        { "label": "SMAA", "set": { "antialiasing": "smaa" } }
       ],
       "defaults": { "antialiasing": "off" }
     },
@@ -110,6 +110,18 @@
       "defaults": { "upscaling": "linear" }
     },
     {
+      "id": "sharpening", "label": "Sharpening",
+      "help": "Sharper textures and details, with Bilinear or FSR.",
+      "choices": [
+        { "label": "Off", "set": { "sharpening": "off" } },
+        { "label": "Low", "set": { "sharpening": "low" } },
+        { "label": "Medium", "set": { "sharpening": "medium" } },
+        { "label": "High", "set": { "sharpening": "high" } },
+        { "label": "Max", "set": { "sharpening": "max" } }
+      ],
+      "defaults": { "sharpening": "off" }
+    },
+    {
       "id": "texture_filtering", "label": "Texture filtering", "advanced": true,
       "help": "Accurate filters textures exactly as the PS2, Fast by the graphics card (quicker, for weak graphics cards), Auto picks.",
       "choices": [
@@ -126,6 +138,35 @@
         { "label": "Off", "set": { "blood_stays": "off" } },
         { "label": "On", "set": { "blood_stays": "on" } }
       ]
+    },
+    {
+      "id": "auto_qte", "label": "Auto QTE",
+      "help": "Button prompts and stick moves (turns, left / right): Any input counts any button or stick move as the right one, Auto passes them without input.",
+      "choices": [
+        { "label": "Off", "set": { "auto_qte": "off" } },
+        { "label": "Any input", "set": { "auto_qte": "any" } },
+        { "label": "Auto", "set": { "auto_qte": "auto" } }
+      ],
+      "defaults": { "auto_qte": "off" }
+    },
+    {
+      "id": "one_press_mash", "label": "Circle mash",
+      "help": "Mashing Circle (doors, levers, struggles): On needs one press, Auto none.",
+      "choices": [
+        { "label": "Off", "set": { "one_press_mash": "off" } },
+        { "label": "On", "set": { "one_press_mash": "on" } },
+        { "label": "Auto", "set": { "one_press_mash": "auto" } }
+      ],
+      "defaults": { "one_press_mash": "off" }
+    },
+    {
+      "id": "one_press_hold", "label": "One press chests",
+      "help": "Chests: one R1 press opens them, no holding.",
+      "choices": [
+        { "label": "Off", "set": { "one_press_hold": "off" } },
+        { "label": "On", "set": { "one_press_hold": "on" } }
+      ],
+      "defaults": { "one_press_hold": "off" }
     }
   ],
   "actions": [

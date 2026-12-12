@@ -3,6 +3,7 @@
 // F/G/I/S shells), turned into the engine's GameText masks: the game's own small capitals, its shadow and colours.
 #pragma once
 
+#include <ps2host/prompts.h>
 #include <ps2host/run.h>
 
 #include <string>
@@ -32,10 +33,16 @@ float MenuTextWidth(const std::string& text, float scale = 1.0f);
 // A DualShock 2 face button (0x4000 cross, 0x1000 triangle, 0x8000 square, else circle) as the game's legends draw
 // it: a dark disc, the symbol in its colour; its middle at x, y (frame pixels), `size` across.
 void MenuButton(std::vector<ps2host::GameText>& out, unsigned button, float x, float y, float size);
+// A prompt icon (ps2host/prompts.h) as MenuButton places its disc: its middle at x, y, `size` the disc's (the icon a
+// little larger: it carries its own margin).
+void MenuIcon(std::vector<ps2host::GameText>& out, const ps2host::prompts::Icon& icon, float x, float y, float size);
 // The game's button legend: "<button> = <word>" pairs centred on the line whose small letters' top is `y`.
 void MenuLegend(std::vector<ps2host::GameText>& out, const std::vector<std::pair<unsigned, std::string>>& items,
                 float y, u32 colour);
 // The game's wide picture squeezes its letters (16:9: 0.75 - (4/3) / the shape): ours the same, 1 for 4:3.
 void SetMenuSqueeze(float squeeze);
+float MenuSqueeze();
+// The texts to the engine (ps2host::SetGameTexts), in a wide picture pressed into its 4:3 middle as the game's UI.
+void ShowMenuTexts(std::vector<ps2host::GameText> texts);
 
 }  // namespace gow2

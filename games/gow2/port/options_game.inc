@@ -1,6 +1,6 @@
 // ---- the game's OPTIONS, ours (the maintainer 2026-11-26): the same pages on the title and in the pause ----
 // (Included by options_page.cpp inside its unnamed namespace: it uses that file's movie helpers.)
-// OPTIONS: Hints/Tutorials, Sound Options >, Controls >, Language, Recomp Options >. SOUND OPTIONS: Music Volume,
+// OPTIONS: Hints/Tutorials, Sound Options >, Controls >, Recomp Options >, Language. SOUND OPTIONS: Music Volume,
 // SFX Volume, Sound Mode. CONTROLS: Controller Display > (the game's page), Flight Controls, Vibration, Button
 // Mapping > (the engine's page). No "Return to ..." rows: Triangle goes back, Square sets a line to its default.
 // The game's options are ints in its game object (*0x2D7F74), bound to the movies' PS2_ variables (0x1E19E8 from
@@ -11,7 +11,8 @@
 // kGRestart: RESTART NEEDED (the maintainer 2026-12-06: a language change should ask for a restart as in ZOE) -
 // leaving OPTIONS while LANGUAGE differs from how this run began asks RESTART NOW / LATER, as ZOE's pages do.
 enum GPage { kGTop, kGSound, kGControls, kGRestart };
-enum class GKind { kValue, kBar, kPage, kLanguage, kGamePage, kRecomp, kMapping, kRestartNow, kRestartLater };
+constexpr int kTopRecompRow = 3;    // RECOMP OPTIONS' row on the top page (GLines' kTop)
+enum class GKind { kValue, kBar, kSettingBar, kPage, kLanguage, kGamePage, kRecomp, kMapping, kRestartNow, kRestartLater };
 struct GValue {
     int id;                 // the game's text id (0: none)
     const char* english;
@@ -37,11 +38,23 @@ const std::vector<GLine>& GLines(int page) {
         {GKind::kValue, 4165, "Hints/Tutorials:", "PS2_ShowMsgTips", 0x3C0, 4, 3, kTips, 0},
         {GKind::kPage, 0, "Sound Options", nullptr, 0, 0, 0, nullptr, kGSound},
         {GKind::kPage, 0, "Controls", nullptr, 0, 0, 0, nullptr, kGControls},
-        {GKind::kLanguage, 0, "Language:", nullptr, 0, 0, 0, nullptr, 0},
-        {GKind::kRecomp, 0, "Recomp Options", nullptr, 0, 0, 0, nullptr, 0}};
+        // (RECOMP OPTIONS second-to-last, LANGUAGE last: the maintainer 2026-12-13; options_page.cpp's way back from
+        //  Recomp Options lands on kTopRecompRow.)
+        {GKind::kRecomp, 0, "Recomp Options", nullptr, 0, 0, 0, nullptr, 0},
+        {GKind::kLanguage, 0, "Language:", nullptr, 0, 0, 0, nullptr, 0}};
     static const std::vector<GLine> kSound = {
         {GKind::kBar, 4156, "Music Volume", "PS2_MusicVolume", 0x3A4, 10, 10, nullptr, 0},
         {GKind::kBar, 4155, "SFX Volume", "PS2_SoundVolume", 0x3A8, 10, 10, nullptr, 0},
+        // VOICE VOLUME (his decision 12-10 23:10: Kratos' gameplay voice too quiet - the game's own mix): the voice
+        // files (VAG / VA1-5) and voice packs (VP1-5) together, the movies not (mixed in). Ours, not the game's: the
+        // ini key voice_volume 0-10 = speech 0-400 % (400 % the most without distortion - a limiter), nothing else;
+        // DEFAULT 10 (his 12-13: "for the release and for everything the maximum"); its label in the game's
+        // language (SettingBarLabel - the game has no such words).
+        {GKind::kSettingBar, 0, "Voice Volume", "voice_volume", 0, 10, 10, nullptr, 0},
+        // VOICE FOCUS (his 12-13: voices in front by turning music + effects down - but VISIBLY, "mach es nicht
+        // unsichtbar", players moving single bars would not understand it otherwise): ini voice_focus 0-5, music
+        // and effects (all non-speech voices) at 100 - 12 * value % (5 = 40 %). Default 0 (off).
+        {GKind::kSettingBar, 0, "Voice Focus", "voice_focus", 0, 5, 0, nullptr, 0},
         {GKind::kValue, 4151, "Sound Mode:", "PS2_SoundMode", 0x3BC, 3, 1, kModes, 0}};
     static const std::vector<GLine> kControls = {
         {GKind::kGamePage, 4150, "Controller Display", nullptr, 0, 0, 0, nullptr, 0},
@@ -65,12 +78,20 @@ bool g_go_return_controls = false;   // back from Controller Display: on CONTROL
 std::string g_language_at_start;   // LANGUAGE as this run began (its note while it differs)
 
 int GameOption(const GLine& l) {
+    if (l.kind == GKind::kSettingBar) {
+        const std::string v = ps2host::Setting(l.var, "");
+        return v.empty() ? l.dflt : std::clamp(std::atoi(v.c_str()), 0, l.count);
+    }
     const u32 object = G32(kGameObjectPtr);
     if (!object || object >= 0x02000000u) return l.dflt;
     return int(G32(object + l.field));
 }
 
 void SetGameOption(lifted::Context& c, const Screen& s, const GLine& l, int v) {
+    if (l.kind == GKind::kSettingBar) {     // ours: the setting (the engine reads it live)
+        ps2host::SetSetting(l.var, std::to_string(v));
+        return;
+    }
     char digits[8];
     std::snprintf(digits, sizeof digits, "%d", v);
     const u32 name = PoolString(s.movie, l.var), value = PoolString(s.movie, digits);
@@ -106,6 +127,48 @@ std::string GValueWords(const GLine& l) {
     if (l.kind != GKind::kValue) return "";
     const int v = std::clamp(GameOption(l), 0, l.count - 1);
     return GameWords(l.values[v].id, l.values[v].english, l.values[v].nth);
+}
+
+// VOICE VOLUME's label in the game's language (the one chosen on LANGUAGE, else the boot mapping's at 0x2D73C4; ids
+// as kLanguages: 8 en, 1 fr, 2 de, 3 it, 7 es, 6 ru), shaped as the game's own "Music Volume" / "SFX Volume" rows.
+std::string VoiceVolumeLabel() {
+    int id = GameLanguageIdOf(ps2host::Setting("game_language", ""));
+    if (id <= 0) id = int(G32(0x002D73C4u));
+    switch (id) {
+        case 1: return "Volume des voix";
+        case 2: return "Stimmen-LautstÃ¤rke";
+        case 3: return "Volume voci";
+        case 7: return "Volumen de voces";
+        case 6: {
+            const char* ru = "ÐÑÐ¾Ð¼ÐºÐ¾ÑÑÑ "
+                             "Ð³Ð¾Ð»Ð¾ÑÐ¾Ð²";   // Громкость голосов
+            return MenuTextCovers(ru) ? std::string(ru) : std::string("Golosa");
+        }
+        default: return "Voice Volume";
+    }
+}
+
+// VOICE FOCUS's label, the same way (P1 2026-12-13); Russian only where the game's font has its letters.
+std::string VoiceFocusLabel() {
+    int id = GameLanguageIdOf(ps2host::Setting("game_language", ""));
+    if (id <= 0) id = int(G32(0x002D73C4u));
+    switch (id) {
+        case 1: return "Voix en avant";
+        case 2: return "Stimmen-Fokus";
+        case 3: return "Voci in primo piano";
+        case 7: return "Voces al frente";
+        case 6: {
+            const char* ru = "\xD0\x93\xD0\xBE\xD0\xBB\xD0\xBE\xD1\x81\xD0\xB0 \xD0\xB2\xD0\xBF\xD0\xB5\xD1\x80\xD0\xB5"
+                             "\xD0\xB4";   // Голоса вперед
+            return MenuTextCovers(ru) ? std::string(ru) : std::string("Voice Focus");
+        }
+        default: return "Voice Focus";
+    }
+}
+
+// The label of one of our setting bars.
+std::string SettingBarLabel(const GLine& l) {
+    return l.var && std::string(l.var) == "voice_focus" ? VoiceFocusLabel() : VoiceVolumeLabel();
 }
 
 constexpr float kLegendY = 462.0f;  // the game's legend line ("<triangle> = Back"; the 512-line frame)
@@ -152,7 +215,7 @@ bool RestartChanged() { return opt::RestartNeeded(); }
 void DrawGameOptions() {
     const Screen& s = *g_go;
     const float aspect = ps2host::WideAspect();
-    SetMenuSqueeze(G32(0x002D8068u) != 0 && aspect > 1.34f ? (4.0f / 3.0f) / aspect : 1.0f);
+    SetMenuSqueeze(aspect > 1.34f ? (4.0f / 3.0f) / aspect : 1.0f);
     std::vector<ps2host::GameText> texts;
     const bool pause = s.pause;
     const u32 row_colour = pause ? kPauseRow : kMenuBlue, chosen = pause ? kPauseChosen : kMenuChosen;
@@ -165,8 +228,8 @@ void DrawGameOptions() {
     for (int i = 0; i < int(lines.size()); ++i, y += kRowStep) {
         const GLine& l = lines[std::size_t(i)];
         const u32 colour = i == g_go_row ? chosen : row_colour;
-        MenuText(texts, GameWords(l.id, l.english), kLeft, y, colour);
-        if (l.kind == GKind::kBar)
+        MenuText(texts, l.kind == GKind::kSettingBar ? SettingBarLabel(l) : GameWords(l.id, l.english), kLeft, y, colour);
+        if (l.kind == GKind::kBar || l.kind == GKind::kSettingBar)
             DrawBar(texts, kRight, y, std::clamp(GameOption(l), 0, l.count), l.count, colour);
         else if (l.kind == GKind::kValue || l.kind == GKind::kLanguage)
             MenuText(texts, GValueWords(l), kRight, y, colour, true);
@@ -180,7 +243,60 @@ void DrawGameOptions() {
                {{0x4000u, GameWords(4000, "Select", 1, true)}, {0x1000u, GameWords(4000, "Back", 3, true)},
                 {0x8000u, "Default"}},
                kLegendY, pause ? kPauseChosen : kMenuChosen);
-    ps2host::SetGameTexts(texts);
+    ShowMenuTexts(texts);
+}
+
+// CONTROLS > BUTTON MAPPING in the game's look (the ports' rule 11-21; his session 2026-12-09 found the engine's
+// plain overlay there): the engine keeps the page's logic and hands us its lines - drawn as our OPTIONS rows, the
+// page's name gold in the first row's place, the input left and its key / button right; a line waiting for a press
+// in gold, one bound twice in red.
+void ControlsLook(bool open, const std::vector<ps2host::ControlsLine>& lines, int row) {
+    if (!open) {                        // back on our CONTROLS page
+        if (g_go) DrawGameOptions();
+        else ps2host::SetGameTexts({});
+        return;
+    }
+    const bool pause = g_go && g_go->pause;
+    const float aspect = ps2host::WideAspect();
+    SetMenuSqueeze(aspect > 1.34f ? (4.0f / 3.0f) / aspect : 1.0f);
+    std::vector<ps2host::GameText> texts;
+    const float top = kFirstRow + (pause ? kPauseRowsLower : 0.0f);
+    MenuText(texts, "Button Mapping", kLeft, top, kMenuGold);
+    const u32 row_colour = pause ? kPauseRow : kMenuBlue, chosen = pause ? kPauseChosen : kMenuChosen;
+    constexpr u32 kDoubled = 0xC85048;
+    constexpr int kShown = kRowsShown - 1;      // (one row for the name)
+    const int n = int(lines.size());
+    const int first = std::clamp(row - kShown / 2, 0, std::max(0, n - kShown));
+    for (int i = first; i < n && i < first + kShown; ++i) {
+        const ps2host::ControlsLine& l = lines[std::size_t(i)];
+        const float y = top + kRowStep * float(1 + i - first);
+        const u32 colour = i == row ? chosen : row_colour;
+        MenuText(texts, TitleWords(l.label) + (l.value.empty() ? "" : ":"), kLeft, y, colour);
+        // The binding as icons (his wish 12-09: the controller's own buttons / the keys, not names): the engine's
+        // icon, or on a PlayStation pad the game's own face symbol; the text when one of them has neither (or while
+        // a press is awaited, or a doubled binding in red).
+        int bound = 0, drawable = 0;
+        for (int k = 0; k < 2; ++k)
+            if (l.icons[k] || l.pad_inputs[k] >= 0) {
+                ++bound;
+                if (l.icons[k] || (l.pad_inputs[k] >= 12 && l.pad_inputs[k] <= 15)) ++drawable;
+            }
+        if (bound && drawable == bound && !l.capture && !l.doubled) {
+            constexpr float kSize = 17.0f, kStep = 30.0f;
+            float x = kRight - kSize * 0.8f * MenuSqueeze();
+            for (int k = 1; k >= 0; --k) {
+                if (!l.icons[k] && l.pad_inputs[k] < 0) continue;
+                if (l.icons[k]) MenuIcon(texts, *l.icons[k], x, y + 5.0f, kSize);
+                else MenuButton(texts, 1u << l.pad_inputs[k], x, y + 5.0f, kSize);
+                x -= kStep * MenuSqueeze();
+            }
+        } else if (!l.value.empty())
+            MenuText(texts, TitleWords(l.value), kRight, y,
+                     l.capture ? kMenuGold : l.doubled ? kDoubled : colour, true);
+    }
+    MenuLegend(texts, {{0x4000u, GameWords(4000, "Select", 1, true)}, {0x1000u, GameWords(4000, "Back", 3, true)}},
+               kLegendY, chosen);
+    ShowMenuTexts(texts);
 }
 
 void GoSound(lifted::Context& c, const char* sound) { PlaySoundOn(c, *g_go, sound); }
@@ -270,7 +386,7 @@ void GoFrame(lifted::Context& c) {
     if (pressed & 0x50u) {
         g_go_row = (g_go_row + ((pressed & 0x40u) ? 1 : n - 1)) % n;
         GoSound(c, "SND_MM_NAV_UPDN");
-    } else if (lr && l.kind == GKind::kBar) {
+    } else if (lr && (l.kind == GKind::kBar || l.kind == GKind::kSettingBar)) {
         const int v = std::clamp(GameOption(l) + lr, 0, l.count);
         SetGameOption(c, *g_go, l, v);
         GoSound(c, "SND_MM_SFX_SLIDER");
@@ -281,7 +397,8 @@ void GoFrame(lifted::Context& c) {
         StepLanguage(lr ? lr : 1);
         GoSound(c, "SND_MM_NAV_LR");
     } else if (pressed & 0x8000u) {     // Square: the line to its default
-        if (l.kind == GKind::kValue || l.kind == GKind::kBar) SetGameOption(c, *g_go, l, l.dflt);
+        if (l.kind == GKind::kValue || l.kind == GKind::kBar || l.kind == GKind::kSettingBar)
+            SetGameOption(c, *g_go, l, l.dflt);
         if (l.kind == GKind::kLanguage) ps2host::SetSetting("game_language", "");
         GoSound(c, "SND_MM_NAV_LR");
     } else if (pressed & 0x4000u) {

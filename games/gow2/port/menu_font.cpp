@@ -15,11 +15,13 @@
 #include "menu_font.h"
 
 #include <ps2host/disc.h>
+#include <ps2host/prompts.h>
 #include <ps2host/run.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <unordered_map>
 
@@ -287,7 +289,32 @@ float MenuTextWidth(const std::string& text, float scale) {
     return pen * kAtlasToFrameX * g_squeeze * scale;
 }
 
-void SetMenuSqueeze(float squeeze) { g_squeeze = squeeze; }
+// The 4:3 UI centred in a wide picture (his wish 2026-12-13, overrides.cpp UiPath1Filter for the game's own): our
+// texts laid out as in the 4:3 frame (no letter squeeze) and the whole layout then pressed into the middle by the
+// same factor (ShowMenuTexts) - every alignment stays as in 4:3. PS2HOST_UI_CENTRE=0: the squeeze as before.
+float g_centre = 1.0f;
+bool UiCentring() {
+    static const bool on = [] {
+        const char* e = std::getenv("PS2HOST_UI_CENTRE");
+        return !(e && e[0] == '0');
+    }();
+    return on;
+}
+
+void SetMenuSqueeze(float squeeze) {
+    g_centre = UiCentring() ? squeeze : 1.0f;
+    g_squeeze = UiCentring() ? 1.0f : squeeze;
+}
+float MenuSqueeze() { return g_squeeze; }
+
+void ShowMenuTexts(std::vector<ps2host::GameText> texts) {
+    if (g_centre < 1.0f)
+        for (ps2host::GameText& t : texts) {
+            t.x = 0.5f + (t.x - 0.5f) * g_centre;
+            t.width *= g_centre;
+        }
+    ps2host::SetGameTexts(std::move(texts));
+}
 
 bool MenuTextCovers(const std::string& text) {
     if (!g_font.loaded) return true;
@@ -362,7 +389,28 @@ void MenuText(std::vector<ps2host::GameText>& out, const std::string& text, floa
 
 // A DualShock 2 face button as the game's legends draw it (a dark disc, the symbol in its colour), its middle at
 // x, y in frame pixels, `size` across.
+void MenuIcon(std::vector<ps2host::GameText>& out, const ps2host::prompts::Icon& icon, float x, float y, float size) {
+    const float side = size * 1.6f, w = side * g_squeeze;
+    ps2host::GameText g;
+    g.image = icon.rgba;
+    g.image_w = icon.width;
+    g.image_h = icon.height;
+    g.x = (x - w / 2) / 512.0f;
+    g.y = (y - side / 2) / kFrameLines;
+    g.width = w / 512.0f;
+    g.height = side / kFrameLines;
+    out.push_back(std::move(g));
+}
+
 void MenuButton(std::vector<ps2host::GameText>& out, unsigned button, float x, float y, float size) {
+    // Keyboard & mouse in use (Option P prompts, the maintainer 2026-12-09): the bound key's or mouse button's icon
+    // instead of the pad's symbol - a little larger than the disc (the icons carry their own margin).
+    int input = 0;
+    while (input < 16 && (button >> input) != 1u) ++input;
+    if (const ps2host::prompts::Icon* icon = input < 16 ? ps2host::prompts::IconFor(input) : nullptr) {
+        MenuIcon(out, *icon, x, y, size);
+        return;
+    }
     constexpr u32 n = 32;
     std::vector<u8> disc(n * n, 0), symbol(n * n, 0);
     const float c = (n - 1) / 2.0f;

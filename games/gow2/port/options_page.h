@@ -20,5 +20,13 @@ int GameLanguageId();
 void TakeSettingsAtStart();
 // A menu movie has set a variable (its scripts run = it is on screen): the boot's black part is over (FAST BOOT).
 bool MenuMovieSeen();
+// One of the Start screens is up (PSMPause_Check 1-4: Power Up, Status, ...) - a 4:3 composition over the paused
+// picture: the UI centring squeezes its depth-tested pieces too (any thread).
+bool StartScreenOpen();
+// In play with its HUD (no menu of the game's or ours over it): the UI centring may anchor the HUD's corners at the
+// picture's edges (HUD EDGES). Any thread.
+bool GameplayHud();
+// An in-engine scene plays (CUTSCENE ASPECT RATIO: its bars). Any thread.
+bool EngineScene();
 
 }  // namespace gow2
