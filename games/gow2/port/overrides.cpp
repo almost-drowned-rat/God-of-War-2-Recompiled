@@ -851,11 +851,15 @@ struct PrimState {
     u32 fst = 0;            // PRIM's FST (UV, the 2D's way; the 3D draws STQ) - HUD EDGES: the helmet's glow
 };
 thread_local PrimState g_prim_state;
-bool UiVertex(u32 z) {
+long long UiZ() {           // PS2HOST_UI_Z (diagnosis), -1 when not set
     static const long long ui = [] {
         const char* e = std::getenv("PS2HOST_UI_Z");
         return e ? (long long)std::strtoul(e, nullptr, 16) : -1LL;
     }();
+    return ui;
+}
+bool UiVertex(u32 z) {
+    const long long ui = UiZ();
     if (ui >= 0) return ui == 0 || z == u32(ui);
     // A Start screen (Power Up, Status): its whole composition is 4:3 - the power-up screen's red liquid, bubbles and
     // smoke behind the helmet are drawn depth-tested (Z ~0x9980xx, GEQUAL) and stayed wide (his F12 19381 vs 4:3
@@ -1068,6 +1072,21 @@ void SqueezeGif(u32* w, u32 count, float k, u32 cx) {
         if (flg >= 2 || !TagWanted(regs)) {
             i += flg == 0 ? nloop * nreg * 4 : flg == 1 ? ((nloop * nreg * 2 + 3) & ~3u) : nloop * 4;
             continue;
+        }
+        // The 3D at a glance (V6 profile 2026-12-13: this filter walking every vertex of every kick was ~15 % of the
+        // VIF1 worker in a fight): whether a vertex is the UI's hangs on the state alone (UiVertex: TEST, the Start
+        // screen), the glow's on FST. A tag whose registers change none of it (no PRIM, TEX0, A+D) drawn under a
+        // depth-tested, non-FST state touches nothing here - its vertices skipped whole, as a picture the same.
+        if (UiZ() < 0 && !g_prim_state.fst && !UiVertex(0)) {
+            bool control = false;
+            for (u32 r = 0; r < nreg && !control; ++r) {
+                const u32 reg = u32(regs >> (4 * r)) & 0xF;
+                control = reg == 0x0 || (flg == 0 && (reg == 0x6 || reg == 0x7 || reg == 0xE));
+            }
+            if (!control) {
+                i += flg == 0 ? nloop * nreg * 4 : (nloop * nreg * 2 + 3) & ~3u;
+                continue;
+            }
         }
         const u32 step = flg == 0 ? 4 : 2;
         for (u32 l = 0; l < nloop; ++l)
