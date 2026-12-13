@@ -168,6 +168,15 @@
         { "label": "On", "set": { "one_press_hold": "on" } }
       ],
       "defaults": { "one_press_hold": "off" }
+    },
+    {
+      "id": "skip_cutscenes", "label": "Skip cutscenes",
+      "help": "Movies can be skipped with Cross, Circle, Square or Triangle on the first viewing too.",
+      "choices": [
+        { "label": "Off", "set": { "skip_cutscenes": "off" } },
+        { "label": "On", "set": { "skip_cutscenes": "on" } }
+      ],
+      "defaults": { "skip_cutscenes": "off" }
     }
   ],
   "actions": [

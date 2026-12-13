@@ -668,10 +668,17 @@ void ShowSymbol(lifted::Context& c) {
         else if (slot == 4 && symbol != SymbolNamed(c, 0x002EE0E8u) && symbol != SymbolNamed(c, 0x002EB888u))
             mash_slot = true;
         else if (slot == 2 && u32(c.r[31]) == 0x0021C1D0u) {
+            // Only the grab kind whose case (0x21C160) reads the object's data: the game's own switch on the byte
+            // grabber+0x198 (case kind-1 < 0x40, table 0x2EE170). Other grabs hold other things at +0x1F0 - the
+            // Temple of Lachesis gate lever a float (1.0 = 0x3F800000), the read at +0x71 crashed (0.5.1 report
+            // 12-13 13:32: "a read at 0x3F800071" in here).
             const u32 grabber = u32(c.r[17]);
-            const u32 object = grabber ? u32(generated::ReadU32(grabber + 0x18C)) : 0;
+            const u32 kind = grabber ? u32(generated::ReadU8(grabber + 0x198)) - 1u : ~0u;
+            const bool reads_data = kind < 0x40u && u32(generated::ReadU32(0x002EE170u + kind * 4)) == 0x0021C160u;
+            const u32 object = reads_data ? u32(generated::ReadU32(grabber + 0x18C)) : 0;
             const u32 data = object ? u32(generated::ReadU32(object + 0x1F0)) : 0;
-            mash_slot = data != 0 && (generated::ReadU8(data + 0x71) & 2) != 0 && generated::ReadU8(data + 0x70) == 1;
+            mash_slot = data != 0 && data < 0x02000000u - 0x100u && (generated::ReadU8(data + 0x71) & 2) != 0 &&
+                        generated::ReadU8(data + 0x70) == 1;
         }
         // ON (his wishes 12-08 22:00): the mash symbol (PB_CircleBtnSmash, many presses) gives way to the game's
         // plain Circle (PB_CircleBtn) - on the scene meters (slot 4, the Colossus' foot) as the game places it,
@@ -1842,9 +1849,14 @@ void MovieFinished(lifted::Context& c) {
 // run setting movie_skip_anytime=1 lets every movie be skipped with the game's own buttons, also on its first viewing.
 // The original allows that only from a movie's second viewing on ("Bonus*" movies always; docs/FINDINGS.md "When the
 // game lets a movie be skipped"): 0x00190CF8(a0) stores a0 to the flag 0x2D7B24 the playback loop's button test
-// needs. With the setting the flag is always 1. A test/debug switch, no player feature (the game has its own skip).
+// needs. With the setting the flag is always 1.
+// SKIP CUTSCENES (issue #8, the maintainer 2026-12-13: an option to skip cutscenes "with any button or X/A"; player
+// setting skip_cutscenes, GAME ENHANCEMENTS, OFF = the original): the same flag. The game's own skip then works on
+// a first viewing too - a new press of Cross / Circle / Square / Triangle after ~0.25 s. The in-engine scenes need
+// nothing: they skip with Cross a moment in even on a first viewing (no seen-list of their own; run 11-26 22:20).
+// Taken when a movie starts (0x190CF8 runs then).
 void SetMovieSkippable(lifted::Context& c) {
-    if (ps2host::SettingOn("movie_skip_anytime")) c.r[4] = 1;
+    if (ps2host::SettingOn("skip_cutscenes") || ps2host::SettingOn("movie_skip_anytime")) c.r[4] = 1;
     F_00190CF8(c);
 }
 
