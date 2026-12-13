@@ -19,7 +19,6 @@
 <p align="center">
   <a href="#highlights">Highlights</a> ·
   <a href="#play-in-three-steps">Play in three steps</a> ·
-  <a href="#how-it-works">How it works</a> ·
   <a href="#what-you-need">What you need</a> ·
   <a href="#features">Features</a> ·
   <a href="#known-issues">Known issues</a> ·
@@ -61,23 +60,6 @@ inside the game.
 2. **Start it and pick your disc image** - *God of War II* (Europe/PAL, SCES-54206) as ISO or CHD.
 3. **Press Go and wait once (about 12-15 minutes)** while your game is translated and compiled - then play. Every later
    start goes straight in.
-
-## How it works
-
-```mermaid
-flowchart LR
-    A["Your disc image<br/>(Europe/PAL, ISO or CHD)"] --> B["Translate to C++<br/>program, vector units,<br/>sound processor"]
-    B --> C["Compile<br/>for your PC"]
-    C --> D["Unpack the disc<br/>into game/"]
-    D --> E["Native God of War II<br/>Vulkan + SDL3"]
-```
-
-The game's program, the PS2's vector unit programs and the sound processor's modules are translated ahead of time;
-the translation of the program is checked against an interpreter of the PS2's processor. All of it runs on your own
-PC from your own disc image, so the download carries no game code.
-
-This port is built on [ps2recomp-option-p](https://github.com/almost-drowned-rat/ps2recomp-option-p), my PS2
-recompilation toolkit - the same one as [Zone of the Enders Recompiled](https://github.com/almost-drowned-rat/ZoneOfTheEnders-Recompiled).
 
 ---
 
