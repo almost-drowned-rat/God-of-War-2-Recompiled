@@ -1179,9 +1179,10 @@ void RegisterOptionsPage() {
     opt::AddPortLine(mash);
     // ONE-PRESS HOLD (the maintainer 2026-12-08; overrides.cpp HoldPad): "R1 hold" prompts (chests) take one press.
     opt::AddPortLine(EnhancementLine("ONE PRESS CHESTS", "one_press_hold"));   // (ONE-PRESS HOLD until 12-09, his naming)
-    // INSTANT KICK (the maintainer 2026-12-13; overrides.cpp KickCharge): a held block's kick (Cross held) at full
-    // strength at once.
-    opt::AddPortLine(EnhancementLine("INSTANT KICK", "instant_kick"));
+    // NO KICK CHARGE (the maintainer 2026-12-13; overrides.cpp KickCharge): a held block's kick (Cross held) at full
+    // strength at once. (INSTANT KICK until 12-13 - his renaming; the ini key stays instant_kick, so a saved choice
+    // carries over.)
+    opt::AddPortLine(EnhancementLine("NO KICK CHARGE", "instant_kick"));
     // LANGUAGE (the maintainer 2026-11-23: no goLangSelect, the language here; Russian included): texts and voices,
     // the game's six (its shell, texts and voices per language) - set at its boot screen (overrides.cpp BootScreens),
     // so taken at the next start. Unset: the console's language (the game's own mapping); Square: back to that.

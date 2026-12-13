@@ -848,6 +848,7 @@ struct PrimState {
     u64 test[2] = {0, 0};
     u32 tbp[2] = {0, 0};    // TEX0_1 / TEX0_2: the texture's base (HUD EDGES: the combo counter's splat)
     u32 ctxt = 0;
+    u32 fst = 0;            // PRIM's FST (UV, the 2D's way; the 3D draws STQ) - HUD EDGES: the helmet's glow
 };
 thread_local PrimState g_prim_state;
 bool UiVertex(u32 z) {
@@ -888,11 +889,15 @@ bool TagWanted(u64 regs) {
 struct UiPrim {
     std::vector<u32*> xs;
     u32 ui = 0, other = 0, xmin = 0xFFFF, xmax = 0, ymin = 0xFFFF, ymax = 0;
+    // The depth-tested UV vertices (HUD EDGES: the helmet's glow, drawn depth-tested at Z ~0x997xxx).
+    std::vector<u32*> oxs;
+    u32 uv = 0, oxmin = 0xFFFF, oxmax = 0, oymin = 0xFFFF, oymax = 0;
     void Clear() {
         xs.clear();
-        ui = other = 0;
-        xmin = ymin = 0xFFFF;
-        xmax = ymax = 0;
+        oxs.clear();
+        ui = other = uv = 0;
+        xmin = ymin = oxmin = oymin = 0xFFFF;
+        xmax = ymax = oxmax = oymax = 0;
     }
 };
 void UiPrimEnd(UiPrim& p, float k, u32 cx) {
@@ -994,8 +999,15 @@ void UiPrimEnd(UiPrim& p, float k, u32 cx) {
                 combo_now.y0 = std::min(combo_now.y0, p.ymin);
                 combo_now.y1 = std::max(combo_now.y1, p.ymax);
                 anchor = right;
-            } else if (p.xmax <= left + 232 * 16 && p.ymax <= top + 140 * 16) anchor = left;
+            // (ymax 146: the second weapon's ring reaches y 144 - with 140 it stayed centred while the hammer in it
+            // went left, his F12 2026-12-13 frame 9125; 152 tore the area name "Auditorium of Lahkesis" - its letters
+            // y 127..152, shadow ..156 - its first word went left, his F12 frame 9466.)
+            } else if (p.xmax <= left + 232 * 16 && p.ymax <= top + 146 * 16) anchor = left;
             else if (p.xmin >= left + 300 * 16 && (combo_now.In(p) || combo_last.In(p))) anchor = right;
+            // The bottom-right corner (the red helmet with its flame ring, x ~410..490, y ~385..475 of the 4:3 frame:
+            // his F12 2026-12-13 frame 7942 / 9125 with the issue-5 card - it stayed at the 4:3 frame's edge, mid
+            // screen at 32:9): wholly right of 380 and below 370 goes RIGHT too; the papyrus' own stay centred above.
+            else if (p.xmin >= left + 380 * 16 && p.ymin >= top + 370 * 16) anchor = right;
         }
         if (!(edge && tall))
             for (u32* x : p.xs) {
@@ -1003,6 +1015,19 @@ void UiPrimEnd(UiPrim& p, float k, u32 cx) {
                 if (clamp) v = (v & 0xFFFF0000u) | std::clamp(v & 0xFFFFu, left, right);
                 *x = (v & 0xFFFF0000u) | SqueezeX(v, k, anchor);
             }
+    } else if (p.other && p.uv == p.other && gow2::GameplayHud() && !gow2::StartScreenOpen()) {
+        // The helmet's glow (his F12 2026-12-13 frame 9125, the issue-5 card): UV sprites drawn depth-tested (Z
+        // ~0x997xxx), so not the UI's - at 32:9 they stayed wide, far right of the helmet. In play a primitive of only
+        // UV vertices at Z >= 0x990000 wholly in the bottom-right corner (the glow: x 410..484, y 352..459 - right of
+        // 380, below 340) goes RIGHT with the helmet; the 3D draws STQ, the world's UV sprites (torches) lie at Z
+        // 0x80xxxx..0x93xxxx - they stay. PS2HOST_HUD_EDGES=0: as drawn.
+        static const bool hud_edges = [] {
+            const char* e = std::getenv("PS2HOST_HUD_EDGES");
+            return !(e && e[0] == '0');
+        }();
+        const u32 left = cx - 0x1000, right = cx + 0x1000, top = cx - 0x1000;
+        if (hud_edges && p.oxmin >= left + 380 * 16 && p.oymin >= top + 340 * 16 && p.oxmax <= right + 16 * 16)
+            for (u32* x : p.oxs) *x = (*x & 0xFFFF0000u) | SqueezeX(*x, k, right);
     }
     p.Clear();
 }
@@ -1012,6 +1037,14 @@ void SqueezeGif(u32* w, u32 count, float k, u32 cx) {
     auto vertex = [&](u32* x, u32 z, u32 y) {     // y: PACKED has it in its own word, A+D/REGLIST above x
         if (!UiVertex(z)) {
             ++p.other;
+            if (g_prim_state.fst && z >= 0x990000u) {
+                ++p.uv;
+                p.oxs.push_back(x);
+                p.oxmin = std::min(p.oxmin, *x & 0xFFFF);
+                p.oxmax = std::max(p.oxmax, *x & 0xFFFF);
+                p.oymin = std::min(p.oymin, y);
+                p.oymax = std::max(p.oymax, y);
+            }
             return;
         }
         ++p.ui;
@@ -1030,6 +1063,7 @@ void SqueezeGif(u32* w, u32 count, float k, u32 cx) {
         if (pre) {
             UiPrimEnd(p, k, cx);
             g_prim_state.ctxt = (w[i - 3] >> (47 - 32 + 9)) & 1;              // the tag's PRIM: CTXT
+            g_prim_state.fst = (w[i - 3] >> (47 - 32 + 8)) & 1;               // ...and FST
         }
         if (flg >= 2 || !TagWanted(regs)) {
             i += flg == 0 ? nloop * nreg * 4 : flg == 1 ? ((nloop * nreg * 2 + 3) & ~3u) : nloop * 4;
@@ -1047,9 +1081,11 @@ void SqueezeGif(u32* w, u32 count, float k, u32 cx) {
                 if ((flg != 0 || reg != 0xE) && reg == 0x0) {                             // PRIM
                     UiPrimEnd(p, k, cx);
                     g_prim_state.ctxt = (w[i] >> 9) & 1;
+                    g_prim_state.fst = (w[i] >> 8) & 1;
                 } else if (ad == 0x00) {
                     UiPrimEnd(p, k, cx);
                     g_prim_state.ctxt = (w[i] >> 9) & 1;
+                    g_prim_state.fst = (w[i] >> 8) & 1;
                 } else if (ad == 0x06 || ad == 0x07) {                                    // TEX0_1 / TEX0_2
                     UiPrimEnd(p, k, cx);
                     g_prim_state.tbp[ad - 0x06] = w[i] & 0x3FFF;
@@ -1294,6 +1330,22 @@ void InitPrompts() {
         // another template it showed behind the icon, 1 px right of the base - his session 12-10 21:42 (F12 7699,
         // 8174, 9438, 11833: "die alten icons ... ragen rechts etwas über die neuen icons heraus"). Engine 656b050.
         ps2host::prompts::SetSymbolBaseTextures({{0x36A0, 0x13, 64, 64}});
+        // The rage helmet's fill (bottom right): untextured, its colour sweeping CC2500 -> CC8D00 as it fills and
+        // drains - through every Circle colour above; once small (<= 40 px) it was taken as Circle and the chosen
+        // icon drawn in the helmet (his session 2026-12-13, F12 0051..0053, "B" with the Xbox set; older than v0.5.0).
+        // In play no prompt sits there: a colour match wholly in the helmet's place (the 4:3 frame's x >= 405,
+        // y >= 385; HUD EDGES puts it at the right edge at wide aspects, else centred) is not a symbol.
+        ps2host::prompts::SetSymbolVeto([](float lx, float ly, float, float) {
+            if (!gow2::GameplayHud() || ly < 385.0f) return false;
+            static const bool hud_edges = [] {
+                const char* e = std::getenv("PS2HOST_HUD_EDGES");
+                return !(e && e[0] == '0');
+            }();
+            const float aspect = ps2host::WideAspect();
+            const float k = aspect < 1.34f ? 1.0f : (4.0f / 3.0f) / aspect;
+            const float x0 = hud_edges ? 512.0f - (512.0f - 405.0f) * k : 256.0f + (405.0f - 256.0f) * k;
+            return lx >= x0;
+        });
         // VOICE VOLUME (his decision 12-10, the SOUND OPTIONS bar, ini voice_volume 0-10 = 0-400 %, default 10 since
         // 12-13): the speech
         // files - dialogue lines VAG / VA1-5 and the voice packs' VP1-5 variants (measured 12-08:

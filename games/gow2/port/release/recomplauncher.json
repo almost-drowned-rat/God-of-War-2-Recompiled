@@ -41,12 +41,13 @@
   "settings": [
     {
       "id": "display_mode", "label": "Display mode",
-      "help": "Fullscreen gives the game the screen to itself, borderless lets you switch apps quickly, windowed remembers its size and place. Alt+Enter switches in the game.",
+      "help": "Windowed remembers its size and place, borderless lets you switch apps quickly, fullscreen gives the game the screen to itself. Alt+Enter switches in the game.",
       "choices": [
-        { "label": "Fullscreen", "set": { "fullscreen": "on", "fullscreen_mode": "fullscreen" } },
+        { "label": "Windowed", "set": { "fullscreen": "off" } },
         { "label": "Borderless", "set": { "fullscreen": "on", "fullscreen_mode": "borderless" } },
-        { "label": "Windowed", "set": { "fullscreen": "off" } }
-      ]
+        { "label": "Fullscreen", "set": { "fullscreen": "on", "fullscreen_mode": "fullscreen" } }
+      ],
+      "defaults": { "fullscreen": "off" }
     },
     {
       "id": "aspect", "label": "Aspect ratio",
