@@ -119,8 +119,6 @@ and **Button Mapping**), **Language** and **RECOMP OPTIONS**. RECOMP OPTIONS ope
 
 Up / down chooses a line, left / right changes it, **Square** sets a line back to its default, **Triangle** goes back.
 
-- **FRAME RATE 120** runs the game's logic at 120 per second - smoother motion on a 120 Hz display; it needs a
-  strong CPU.
 - **VU FLOAT** chooses how the PS2's vector unit rounds: FAST (relaxed, faster; a few pixels may differ) or EXACT (as on the console).
 - **Texture filtering FAST** uses the graphics card's own filtering: lighter on weak graphics cards (for example
   handhelds), not bit-exact.
