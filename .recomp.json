@@ -8,8 +8,8 @@
     { "region": "Europe", "serial": "SCES-54206" }
   ],
   "project": "God of War II Recompiled",
-  "status": "beta",
+  "status": "released",
   "targets": ["Windows"],
-  "toolchain": "ps2recomp-option-p",
+  "toolchain": "Option-P",
   "approach": "Static recompilation of the player's own disc on the first start, Vulkan renderer"
 }

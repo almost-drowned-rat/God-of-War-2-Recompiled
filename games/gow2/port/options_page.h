@@ -28,5 +28,7 @@ bool StartScreenOpen();
 bool GameplayHud();
 // An in-engine scene plays (CUTSCENE ASPECT RATIO: its bars). Any thread.
 bool EngineScene();
+// The player chose a SOUND MODE (0 Mono, 1 Stereo, 2 Surround) - kept in the ini as sound_mode (issue #11).
+void SoundModeChosen(unsigned mode);
 
 }  // namespace gow2

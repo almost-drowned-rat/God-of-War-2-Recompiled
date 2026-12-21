@@ -20,11 +20,14 @@
 
 #include "menu_font.h"
 
+#include <ps2host/flp_menu.h>
 #include <ps2host/host.h>
+#include <ps2host/menu_exit.h>
 #include <ps2host/prompts.h>
 #include <ps2host/recomp_options.h>
 #include <ps2host/run.h>
 #include <ps2host/settings.h>
+#include <ps2host/wide_picture.h>
 #include <ps2rt/generated.h>
 #include <ps2rt/lifted.h>
 
@@ -38,6 +41,7 @@
 #include <vector>
 
 void F_001E17B0(lifted::Context& c);   // the game's SetWideScreen(object, on) (lifted)
+void F_001E1848(lifted::Context& c);   // the game's SetSoundMode(object, mode) (lifted)
 void F_00151FB0(lifted::Context& c);   // the movie player's set-variable (lifted)
 void F_001520E8(lifted::Context& c);   // the movie player's label -> frame (lifted)
 
@@ -47,45 +51,26 @@ namespace {
 namespace opt = ps2host::options;
 
 // ---- guest memory ----
-std::string GuestString(u32 a, std::size_t max = 96) {
-    std::string s;
-    for (std::size_t i = 0; i < max; ++i) {
-        const char ch = char(generated::ReadU8(a + u32(i)));
-        if (!ch) break;
-        s += ch;
-    }
-    return s;
-}
+using ps2host::flp::GuestString;   // a zero-terminated guest string (the toolkit's since 12-14)
 
 bool EndsWith(const std::string& s, const char* tail) {
     const std::size_t n = std::strlen(tail);
     return s.size() >= n && s.compare(s.size() - n, n, tail) == 0;
 }
 
-// A NUL-terminated string `s` in the guest's memory within `span` bytes of `near` (the movie's string pool), or 0.
-u32 FindNear(u32 near, const char* s, u32 span = 0x8000) {
-    const std::size_t n = std::strlen(s) + 1;
-    const u32 from = near > span ? near - span : 0;
-    const u8* p = generated::RamPointer(from, 2 * span);
-    if (!p) return 0;
-    for (u32 i = 1; i + n <= 2 * span; ++i)
-        if (p[i - 1] == 0 && std::memcmp(p + i, s, n) == 0) return from + i;
-    return 0;
-}
-
 // ---- the movies in memory (FLP as loaded: the WAD's bytes with their pointer slots filled) ----
 // Two screens carry the nine rows: the title's OPTIONS (the shell movie, /:ShellOptions_State) and the PAUSE menu's
 // Options in play (Select; the HUD/pause movie, PauseOptions_State, its page switcher /PauseMenu - FINDINGS).
-struct Movie {
-    u32 base = 0;                       // its header (magic 0x1B, +4 = base + 0x5C)
-    u32 pool = 0, pool_size = 0;        // its string pool
-    std::vector<u32> hide;              // keyframes (their colour field) of our row's value and arrows
-    std::vector<std::pair<u32, u16>> rows;   // the rows' keyframes (colour field, its own colour) - the pause's
-    std::vector<std::pair<u32, u16>> main_rows;   // the pause's main rows' keyframes
-    std::vector<std::pair<u32, u16>> restart_row; // of them Restart's: the one its "are you sure" page shows
-    std::vector<std::pair<u32, u16>> title_rows;  // the title's main rows' keyframes (NG LO OP TR, any timeline)
-    std::vector<u32> gone;              // the pause's Options rows taken away (WideScreen, Return to Pause Menu)
-    u16 transparent = 0xFFFF;           // the movie's colour (256, 256, 256, 0)
+// The movie as walked is the toolkit's (ps2host::flp::Movie, flp_menu.h - taken out of this file, consolidation C.3:
+// its header, string pool, timelines and transparent colour); the keyframes this port's pages work with are ours.
+using Key = ps2host::flp::Key;
+struct Movie : ps2host::flp::Movie {
+    std::vector<Key> hide;              // keyframes of our row's value and arrows
+    std::vector<Key> rows;              // the rows' keyframes - the pause's
+    std::vector<Key> main_rows;         // the pause's main rows' keyframes
+    std::vector<Key> restart_row;       // of them Restart's: the one its "are you sure" page shows
+    std::vector<Key> title_rows;        // the title's main rows' keyframes (NG LO OP TR, any timeline)
+    std::vector<Key> gone;              // the pause's Options rows taken away (WideScreen, Return to Pause Menu)
 };
 struct Screen {
     const char* state;                  // its cursor variable (the name ends with it)
@@ -100,18 +85,8 @@ Screen* g_open = nullptr;               // the screen our pages are open on
 
 u16 G16(u32 a) { return u16(generated::ReadU16(a)); }
 u32 G32(u32 a) { return u32(generated::ReadU32(a)); }
-u32 Pad4(u32 o) { return (o + 3u) & ~3u; }
 
 bool MovieValid(const Movie& m) { return m.base && G32(m.base) == 0x1Bu && G32(m.base + 4) == m.base + 0x5Cu; }
-
-bool PoolHas(const Movie& m, const char* s) {
-    const std::size_t n = std::strlen(s);
-    const u8* p = generated::RamPointer(m.pool, m.pool_size);
-    if (!p) return false;
-    for (u32 i = 0; i + n <= m.pool_size; ++i)
-        if (std::memcmp(p + i, s, n) == 0) return true;
-    return false;
-}
 
 // The row names of a page switcher's option rows (the pause's /PauseMenu: frames 9-10), hidden under our page.
 constexpr const char* kRowNames[] = {"WideScreen", "MessageTips", "MusicVolume", "SFXVolume", "SoundMode", "Controller",
@@ -119,182 +94,109 @@ constexpr const char* kRowNames[] = {"WideScreen", "MessageTips", "MusicVolume",
 // The pause's main rows (frames 5-8 of /PauseMenu), hidden while ours stand in their place.
 constexpr const char* kMainRowNames[] = {"Continue", "Options", "Restart", "Exit", "ExitOlympus"};
 
-// Walks the movie (own code from the format: header 0x5C; element sizes in FINDINGS) to the keyframes named
-// `row` (in the root or a sprite), their sprite's Opt / ArrowLeft / ArrowRight keyframes, the transparent colour and
-// (with `rows`) the option rows' keyframes of the timeline holding them.
-bool WalkMovie(Movie& m, const char* row, bool rows) {
-    const u32 b = m.base;
-    const u32 n_gh = G32(b + 0x38), n_mesh = G32(b + 0x3C), n_font = G32(b + 0x40), n_static = G32(b + 0x44),
-              n_dyn = G32(b + 0x48), n_d6 = G32(b + 0x4C), n_d7 = G32(b + 0x50);
-    const u32 n_tr = G16(b + 0x54), n_col = G16(b + 0x56);
-    if (n_gh > 8192 || n_mesh > 8192 || n_font > 16 || n_static > 4096 || n_dyn > 8192 || n_d6 > 4096 ||
-        n_d7 > 8192)
-        return false;
-    u32 o = b + 0x5C;
-    const u32 gh = o;
-    o += 4 * n_gh;
-    u32 mats = 0;
-    for (u32 i = 0; i < n_mesh; ++i, o += 8) mats += G16(o + 6);
-    o += 8 * mats;
-    for (u32 i = 0; i < n_font; ++i) {
-        const u32 f = o;
-        o += 0x24;
-        const u32 count = G32(f + 0x10), flags = G16(f + 0x20);
-        if (flags & 6) {
-            u32 m2 = 0;
-            for (u32 k = 0; k < count; ++k, o += 8) m2 += G16(o + 6);
-            o += 8 * m2;
-        }
-        o = Pad4(o + 2 * count);
-        o = Pad4(o + 2 * ((flags & 1) ? 0x100 : count));
-    }
-    {   // static labels: the headers (0x1C, the render commands' length at +0x18), then their data
-        std::vector<u32> len(n_static);
-        for (u32 i = 0; i < n_static; ++i, o += 0x1C) len[i] = G32(o + 0x18);
-        for (u32 i = 0; i < n_static; ++i) o = Pad4(o + len[i]);
-    }
-    o += 0x20 * n_dyn;
-    struct Key { u32 at; u16 eh; u16 name; };
-    using Keys = std::vector<std::vector<Key>>;
-    auto timeline = [&](u32 h, u32 o, Keys* keys) -> u32 {
-        const u32 n_el = G16(h + 0xA), n_lab = G16(h + 0xC);
-        std::vector<u32> nk(n_el);
-        for (u32 e = 0; e < n_el; ++e, o += 8) nk[e] = G16(o + 6);
-        for (u32 e = 0; e < n_el; ++e) {
-            std::vector<Key> ks;
-            for (u32 k = 0; k < nk[e]; ++k, o += 0xA) ks.push_back({o, G16(o + 2), G16(o + 8)});
-            o = Pad4(o);
-            if (keys) keys->push_back(std::move(ks));
-        }
-        o = Pad4(o);
-        std::vector<u32> cnt(n_lab);
-        for (u32 l = 0; l < n_lab; ++l, o += 0xC) cnt[l] = G16(o + 6);
-        for (u32 l = 0; l < n_lab; ++l) {
-            std::vector<u32> len(cnt[l]);
-            for (u32 j = 0; j < cnt[l]; ++j, o += 8) len[j] = G32(o + 4);
-            for (u32 j = 0; j < cnt[l]; ++j) o = Pad4(o + len[j]);
-        }
-        return o;
-    };
-    const u32 d6 = o;
-    o += 12 * n_d6;
-    for (u32 i = 0; i < n_d6; ++i) {
-        const u32 h = o;
-        o = timeline(h, o + 0x18, nullptr);
-        const u32 subs = G16(d6 + 12 * i + 8);
-        std::vector<u32> len(subs);
-        for (u32 j = 0; j < subs; ++j, o += 0x10) len[j] = G32(o + 4);
-        for (u32 j = 0; j < subs; ++j) o = Pad4(o + len[j]);
-    }
-    o = Pad4(o);
-    const u32 d7 = o;
-    o += 0x18 * n_d7;
-    std::vector<Keys> timelines(n_d7 + 1);      // the sprites, then the root
-    for (u32 i = 0; i < n_d7; ++i) o = timeline(d7 + 0x18 * i, o, &timelines[i]);
-    o = Pad4(o);
-    o = timeline(o, o + 0x18, &timelines[n_d7]);
-    const u32 colours = o + 0x14 * n_tr;
-    m.pool = colours + 8 * n_col;
-    m.pool_size = G32(b + 0x58);
-    if (m.pool_size > 0x40000) return false;
-    for (u32 i = 0; i < n_col; ++i)
-        if (G16(colours + 8 * i) == 256 && G16(colours + 8 * i + 2) == 256 && G16(colours + 8 * i + 4) == 256 &&
-            G16(colours + 8 * i + 6) == 0) {
-            m.transparent = u16(i);
-            break;
-        }
-    if (m.transparent == 0xFFFF) return false;
-    auto name = [&](u16 off) {
-        return off == 0xFFFF || off >= m.pool_size ? std::string() : GuestString(m.pool + off, 48);
-    };
+// The keyframes of a walked movie (flp::Walk, the format in FINDINGS) this port works with: the keyframes named `row`
+// (in the root or a sprite - the root first), their sprite's Opt / ArrowLeft / ArrowRight keyframes and (with `rows`)
+// the option rows' keyframes of the timeline holding them.
+bool RowKeys(Movie& m, const char* row, bool rows) {
     int sprite = -1;
     std::size_t holder = 0;
-    for (std::size_t t = timelines.size(); t-- > 0 && sprite < 0;)
-        for (const auto& el : timelines[t])
-            for (const Key& k : el)
-                if (sprite < 0 && name(k.name) == row && k.eh < n_gh && G16(gh + 4 * k.eh) == 7) {
-                    sprite = G16(gh + 4 * k.eh + 2);
+    for (std::size_t t = m.timelines.size(); t-- > 0 && sprite < 0;)
+        for (const auto& el : m.timelines[t])
+            for (const Key& k : el) {
+                if (sprite >= 0 || k.name != row) continue;
+                const u16 handle = G16(k.at + 2);
+                if (handle < m.graphic_count && G16(m.graphics + 4 * handle) == 7) {
+                    sprite = G16(m.graphics + 4 * handle + 2);
                     holder = t;
                 }
-    if (sprite < 0 || u32(sprite) >= n_d7) return false;
-    for (const auto& el : timelines[std::size_t(sprite)])
-        for (const Key& k : el) {
-            const std::string n = name(k.name);
-            if (n == "Opt" || n == "ArrowLeft" || n == "ArrowRight") m.hide.push_back(k.at);
-        }
+            }
+    if (sprite < 0 || std::size_t(sprite) + 1 >= m.timelines.size()) return false;   // (the root is last)
+    for (const auto& el : m.timelines[std::size_t(sprite)])
+        for (const Key& k : el)
+            if (k.name == "Opt" || k.name == "ArrowLeft" || k.name == "ArrowRight") m.hide.push_back(k);
     if (rows)
-        for (const auto& el : timelines[holder])
+        for (const auto& el : m.timelines[holder])
             for (const Key& k : el) {
-                const std::string n = name(k.name);
                 for (const char* r : kRowNames)
-                    if (n == r) m.rows.push_back({k.at, G16(k.at + 6)});
+                    if (k.name == r) m.rows.push_back(k);
                 for (const char* r : kMainRowNames)
-                    if (n == r) m.main_rows.push_back({k.at, G16(k.at + 6)});
-                if (n == "Restart") m.restart_row.push_back({k.at, G16(k.at + 6)});
-                if (n == "WideScreen" || n == "Return") m.gone.push_back(k.at);
+                    if (k.name == r) m.main_rows.push_back(k);
+                if (k.name == "Restart") m.restart_row.push_back(k);
+                if (k.name == "WideScreen" || k.name == "Return") m.gone.push_back(k);
             }
     // The keyframe names of the rows' timeline, logged once per movie (to find a page's parts: Restart's "are you
     // sure", 2026-12-08).
     if (rows) {
         std::string names;
-        for (const auto& el : timelines[holder])
-            for (const Key& k : el) {
-                const std::string n = name(k.name);
-                if (!n.empty() && names.find("|" + n + "|") == std::string::npos) names += "|" + n + "|";
-            }
+        for (const std::string& n : ps2host::flp::KeyNames(m, holder))
+            if (!n.empty()) names += "|" + n + "|";
         std::fprintf(stderr, "[menu] movie %08X row timeline %zu names: %s\n", m.base, holder, names.c_str());
     }
     // The title's main rows (the shell movie: sprites NG / LO / OP / TR, keyed in a timeline of their own -
     // build/shell_wad/shell_flp.txt el11-el15), hidden while ours stand in their place (EXIT GAME, 2026-12-06).
     if (rows)
-        for (const auto& t : timelines)
+        for (const auto& t : m.timelines)
             for (const auto& el : t)
-                for (const Key& k : el) {
-                    const std::string n = name(k.name);
-                    if (n == "NG" || n == "LO" || n == "OP" || n == "TR") m.title_rows.push_back({k.at, G16(k.at + 6)});
-                }
+                for (const Key& k : el)
+                    if (k.name == "NG" || k.name == "LO" || k.name == "OP" || k.name == "TR") m.title_rows.push_back(k);
     return !m.hide.empty();
 }
 
-// The loaded movie of `s`: a header (magic 0x1B, its first pointer slot = base + 0x5C) anywhere in main RAM whose
-// walk finds the Widescreen row and whose pool names the screen's cursor variable - the set-variable call's name is a
-// copy on the interpreter's stack, not in the movie, so it cannot lead there.
+// The loaded movie of `s` (flp::Find: a header anywhere in main RAM) whose keyframes have the Widescreen row and whose
+// pool names the screen's cursor variable - the set-variable call's name is a copy on the interpreter's stack, not in
+// the movie, so it cannot lead there.
 bool FindMovie(Screen& s) {
-    const u32 lo = 0x00100000u, size = 0x01F00000u;
-    const u8* ram = generated::RamPointer(lo, size);
-    if (!ram) return false;
-    for (u32 i = 0; i + 0x60 <= size; i += 4) {
-        u32 w0, w1;
-        std::memcpy(&w0, ram + i, 4);
-        if (w0 != 0x1Bu) continue;
-        std::memcpy(&w1, ram + i + 4, 4);
-        if (w1 != lo + i + 0x5Cu) continue;
-        Movie c;
-        c.base = lo + i;
-        if (WalkMovie(c, "WideScreen", true) && PoolHas(c, s.state)) {
+    Movie found;
+    return ps2host::flp::Find(
+        [&](const ps2host::flp::Movie& walked) {
+            Movie c;
+            static_cast<ps2host::flp::Movie&>(c) = walked;
+            if (!RowKeys(c, "WideScreen", true) || !ps2host::flp::PoolContains(c, s.state)) return false;
             s.movie = std::move(c);
             return true;
-        }
-    }
-    return false;
+        },
+        found);
 }
 
 // ---- state ----
-u32 g_string_type = 0;                  // a string's type word in a set-variable call
+// The game's set-variable 0x151FB0 and label-to-frame 0x1520E8 (the instance's frame +0x14, its state +0x18 =
+// 0x82 a halfword - the toolkit's defaults); the string type learnt from the game's own calls.
+ps2host::flp::GameCalls g_calls = [] {
+    ps2host::flp::GameCalls calls;
+    calls.set_variable = F_00151FB0;
+    calls.label_to_frame = F_001520E8;
+    return calls;
+}();
 int g_page_pictures = 0;                // pictures since our pages opened
 u16 g_held_before = 0;
 
 // The pause's own variables as its scripts last set them (names without "/:"; FINDINGS "the pause menu").
+// The game's pause variables as it last set them (the toolkit's flp::VarTracker, consolidation A.5; a change logs
+// "[menu] pause NAME = v (frame, inst, root)"). Values are atomics: StartScreenOpen reads PSMPause_Check on the VIF1
+// worker.
+ps2host::flp::VarTracker g_vars("pause");
+enum PauseVar { kVarMenu, kVarRestart, kVarExit, kVarPsm, kVarChallenge, kVarFreeCombat, kVarShellState, kVarNoHud };
+const bool g_vars_followed = [] {
+    for (const char* name : {"PauseMenu_State", "PauseRestart_State", "PauseExit_State", "PSMPause_Check",
+                             "PauseChallenge_State", "PauseFreeCombat_State", "ShellState", "noHUD"})
+        g_vars.Follow(name);
+    return true;
+}();
 struct PauseVars {
-    int menu = 0;           // PauseMenu_State: 0 closed, 1 Continue, 2 Options, 3 Restart, 4 Quit Game, 5 ExitOlympus
-    int restart = 0;        // PauseRestart_State: 2 while its "are you sure" is up
-    int exit = 0;           // PauseExit_State (Quit Game's "are you sure"): its row 2 / 1 while up, 0 closed - not
-                            // only 2 (the maintainer's session 2026-12-06: our rows came back over it at 1)
-    int psm = 0;            // PSMPause_Check: the Start screens (Power Up, Status, ...)
-    int challenge = 0;      // PauseChallenge_State, PauseFreeCombat_State: the arena modes' own rows (ExitOlympus)
-    int free_combat = 0;
-    int shell_state = 0;    // ShellState: 0 the title, 1 from the press that starts the game (SND_TM_STARTGAME)
-    int no_hud = 0;         // noHUD: the HUD's own "hidden" (a scene in a level? - unconfirmed 2026-12-12)
+    int menu() const { return g_vars.Value(kVarMenu); }       // PauseMenu_State: 0 closed, 1 Continue, 2 Options,
+                                                              // 3 Restart, 4 Quit Game, 5 ExitOlympus
+    int restart() const { return g_vars.Value(kVarRestart); } // PauseRestart_State: 2 while its "are you sure" is up
+    int exit() const { return g_vars.Value(kVarExit); }       // PauseExit_State (Quit Game's "are you sure"): its row
+                                                              // 2 / 1 while up, 0 closed - not only 2 (the
+                                                              // maintainer's session 2026-12-06: our rows came back
+                                                              // over it at 1)
+    int psm() const { return g_vars.Value(kVarPsm); }         // PSMPause_Check: the Start screens (Power Up, Status..)
+    int challenge() const { return g_vars.Value(kVarChallenge); }    // PauseChallenge_State, PauseFreeCombat_State:
+    int free_combat() const { return g_vars.Value(kVarFreeCombat); } // the arena modes' own rows (ExitOlympus)
+    int shell_state() const { return g_vars.Value(kVarShellState); } // ShellState: 0 the title, 1 from the press
+                                                                     // that starts the game (SND_TM_STARTGAME)
+    int no_hud() const { return g_vars.Value(kVarNoHud); }   // noHUD: the HUD's own "hidden" (a scene in a level? -
+                                                              // unconfirmed 2026-12-12)
     u32 root = 0;           // the instance the root's scripts run on (a name without "/:" set there)
 } g_pv;
 Screen* g_go_want = nullptr;    // a screen's OPTIONS came up (its row set to 1 by the game): ours over them
@@ -312,63 +214,23 @@ struct TitleMenu {
     u32 inst = 0;               // the instance it was set on
     std::string words[4];       // NG LO OP TR :text
     bool on = false;            // our rows stand in the game's
-    int row = 1;                // ours, 1-5 (5 EXIT GAME)
-    bool confirm = false;       // EXIT GAME's "are you sure"
-    int confirm_row = 1;        // 0 Yes, 1 No
+    // Our cursor over the game's four rows and EXIT GAME behind its "are you sure" (No first) - the toolkit's
+    // menu::ExitRow since 12-14 (menu_exit.h, its model this port's and ZOE's): rows 0-4 there, 1-5 here.
+    ps2host::menu::ExitRow exit{4, true};
+    int row() const { return exit.picked() + 1; }           // ours, 1-5 (5 EXIT GAME)
+    bool confirm() const { return exit.asking(); }          // EXIT GAME's "are you sure"
+    int confirm_row() const { return exit.yes() ? 0 : 1; }  // 0 Yes, 1 No
     int pass = 0;               // pictures left while a press goes through to the game
 } g_title;
 
-// A game function called from our hooks: on the running thread's own context, its registers put back afterwards
-// (as a call that keeps them) - but not its run state: the loop budget and the blank timer's 'attention' stay as the
-// call left them. A copy of the context (as before) is not the scheduler's current thread: a loop head in the
-// callee with its budget spent stopped the game (Linux test 2026-12-06, the sound request under 0x2C67EC after a
-// change on our pause OPTIONS). Returns the callee's v0.
-template <typename Setup, typename Callee>
-u64 CallGame(lifted::Context& c, Setup setup, Callee callee) {
-    const lifted::Context saved = c;
-    setup(c);
-    callee(c);
-    const u64 v0 = c.r[2];
-    const s64 budget = c.budget;
-    const u32 attention = c.attention;
-    c = saved;
-    c.budget = budget;
-    c.attention = attention;
-    return v0;
-}
+// A game function called from our hooks: ps2host::CallGuest (run.h, the toolkit's since 12-14 - this port's
+// CallGame was its model): on the running thread's own context, its registers put back afterwards, the loop budget
+// and the blank timer's attention as the call left them. Returns the callee's v0.
 
-void SetVar(lifted::Context& c, u32 inst, u32 name, u32 value) {
-    CallGame(
-        c,
-        [&](lifted::Context& k) {
-            k.r[4] = inst;
-            k.r[5] = name;
-            k.r[6] = g_string_type;
-            k.r[7] = value;
-        },
-        [](lifted::Context& k) { F_00151FB0(k); });
-}
-
-u32 PoolString(const Movie& m, const char* s) {
-    return m.pool ? FindNear(m.pool + m.pool_size / 2, s, m.pool_size / 2 + 64) : 0;
-}
-
-// The game's GotoLabel on `inst`.
+void SetVar(lifted::Context& c, u32 inst, u32 name, u32 value) { ps2host::flp::SetVar(c, g_calls, inst, name, value); }
+using ps2host::flp::PoolString;
 bool GotoLabel(lifted::Context& c, const Movie& m, u32 inst, const char* label) {
-    if (!inst) return false;
-    const u32 s = PoolString(m, label);
-    if (!s) return false;
-    const s32 frame = s32(u32(CallGame(
-        c,
-        [&](lifted::Context& k) {
-            k.r[4] = s;
-            k.r[5] = inst;
-        },
-        [](lifted::Context& k) { F_001520E8(k); })));
-    if (frame < 0) return false;
-    generated::Write32(inst + 0x14u, u32(frame));
-    generated::Write16(inst + 0x18u, 0x82u);
-    return true;
+    return ps2host::flp::GotoLabel(c, g_calls, m, inst, label);
 }
 
 void PlaySoundOn(lifted::Context& c, const Screen& s, const char* sound) {
@@ -386,25 +248,15 @@ void PlaySound(lifted::Context& c, const char* sound) {
 // game's own handler did not catch the press - the maintainer 2026-12-06). So there the rooted name first, then the
 // bare; the pause's movie (its sets work) as before.
 bool SetVarText(lifted::Context& c, const Screen& s, const char* name, const char* value) {
-    u32 n = s.pause ? 0 : PoolString(s.movie, (std::string("/:") + name).c_str());
-    if (!n) n = PoolString(s.movie, name);
-    const u32 v = PoolString(s.movie, value);
     const u32 on = s.pause && g_pv.root ? g_pv.root : s.inst;
-    if (n && v && on) {
-        SetVar(c, on, n, v);
-        return true;
-    }
-    std::fprintf(stderr, "[menu] %s = %s NOT SET (name %08X value %08X instance %08X)\n", name, value, n, v, on);
-    return false;
+    return ps2host::flp::SetVarText(c, g_calls, s.movie, on, name, value,
+                                    s.pause ? ps2host::flp::NameForm::kBare : ps2host::flp::NameForm::kRootedFirst);
 }
 
-void ShowKeys(const Movie& m, const std::vector<std::pair<u32, u16>>& keys, bool show) {
-    for (const auto& [at, own] : keys) generated::Write16(at + 6u, show ? own : m.transparent);
-}
+using ps2host::flp::ShowKeys;
 
 
 std::atomic<bool> g_movie_seen{false};   // MenuMovieSeen
-std::atomic<int> g_psm_now{0};           // StartScreenOpen: PSMPause_Check as last set (read on the VIF1 worker)
 std::atomic<bool> g_gameplay_hud{false}; // GameplayHud (OptionsPageFrame, once a picture)
 std::atomic<bool> g_engine_scene{false}; // EngineScene (OptionsPageFrame, once a picture)
 
@@ -415,34 +267,28 @@ void OnMovieSetVar(lifted::Context& c) {
     const std::string value = GuestString(value_at, 48);
     const bool rooted = name.compare(0, 2, "/:") == 0;
     const std::string bare = rooted ? name.substr(2) : name;
-    struct Tracked {
-        const char* name;
-        int* at;
-    };
-    for (const Tracked& t : {Tracked{"PauseMenu_State", &g_pv.menu}, Tracked{"PauseRestart_State", &g_pv.restart},
-                             Tracked{"PauseExit_State", &g_pv.exit}, Tracked{"PSMPause_Check", &g_pv.psm},
-                             Tracked{"PauseChallenge_State", &g_pv.challenge},
-                             Tracked{"PauseFreeCombat_State", &g_pv.free_combat},
-                             Tracked{"ShellState", &g_pv.shell_state}, Tracked{"noHUD", &g_pv.no_hud}})
-        if (bare == t.name) {
-            const int v = std::atoi(value.c_str());
-            if (v != *t.at) std::fprintf(stderr, "[menu] pause %s = %d\n", t.name, v);
+    // The followed variables (bare names and "/:"-rooted ones, as this port always matched them).
+    ps2host::flp::SetVarCall call = ps2host::flp::DecodeSetVar(c);
+    ps2host::flp::LogSetVar(call);                  // log_setvar=1: every variable the game sets
+    if (call.root.empty() || call.root == "/:") {
+        const ps2host::flp::VarTracker::Change t = g_vars.Note(call);
+        if (t.index >= 0) {
+            const int v = t.now;
             // Restart's "are you sure" up (PauseRestart_State 2): of the game's main rows only Restart's shown, the
             // one its page shows (all shown, the others stood a moment as the page came - the maintainer's session
             // 2026-12-08 21:25); closed (Yes or No): hidden at once (on No ours come back in MainFrame).
             // The maintainer 2026-12-08 22:20: that page still flashed for a few frames and nothing can be chosen on
             // it (Restart goes on by itself) - it stays hidden now: the Restart row (its page, frames 7-8) never shown.
-            if (t.at == &g_pv.restart && (*t.at == 2) != (v == 2) && MovieValid(g_pause.movie))
+            if (t.index == kVarRestart && (t.before == 2) != (v == 2) && MovieValid(g_pause.movie))
                 ShowKeys(g_pause.movie, g_pause.movie.restart_row, false);
             // Yes on Restart closes the pause (PauseMenu_State 0) BEFORE PauseRestart_State goes back to 0 - the row
             // shown for its page stood while the pause faded (his session 2026-12-08 21:45, the frame dump): hidden
             // as the pause closes.
-            if (t.at == &g_pv.menu && v == 0 && *t.at != 0 && MovieValid(g_pause.movie))
+            if (t.index == kVarMenu && v == 0 && t.before != 0 && MovieValid(g_pause.movie))
                 ShowKeys(g_pause.movie, g_pause.movie.restart_row, false);
-            *t.at = v;
-            if (t.at == &g_pv.psm) g_psm_now.store(v, std::memory_order_relaxed);
             if (!rooted && bare == "PauseMenu_State") g_pv.root = inst;
         }
+    }
     for (Screen* s : {&g_shell, &g_pause}) {
         if (!EndsWith(name, s->state)) continue;
         s->row = std::atoi(value.c_str());
@@ -453,7 +299,7 @@ void OnMovieSetVar(lifted::Context& c) {
         if (s->row == 1) g_go_want = s;
         if (s->pause) s->inst = inst;
         g_active = s;
-        g_string_type = u32(c.r[6]);
+        g_calls.string_type = u32(c.r[6]);
         if (!MovieValid(s->movie)) {
             s->movie = Movie{};
             FindMovie(*s);
@@ -462,15 +308,15 @@ void OnMovieSetVar(lifted::Context& c) {
                          unsigned(s->movie.transparent));
         }
         if (s->movie.base) {
-            for (u32 at : s->movie.hide) generated::Write16(at + 6u, s->movie.transparent);
-            for (u32 at : s->movie.gone) generated::Write16(at + 6u, s->movie.transparent);
+            ShowKeys(s->movie, s->movie.hide, false);
+            ShowKeys(s->movie, s->movie.gone, false);
         }
     }
     if (bare == "ShellMenu_State") {
         g_title.game_row = std::atoi(value.c_str());
         g_title.seen_row = true;
         g_title.inst = inst;
-        g_string_type = u32(c.r[6]);
+        g_calls.string_type = u32(c.r[6]);
         if (!MovieValid(g_shell.movie)) {
             g_shell.movie = Movie{};
             FindMovie(g_shell);
@@ -508,10 +354,10 @@ void OnMovieSetVar(lifted::Context& c) {
     // The pause's main rows set before its Options cursor ever moved: find its movie from there too.
     if (bare == "PauseMenu_State" && !MovieValid(g_pause.movie)) {
         g_pause.movie = Movie{};
-        g_string_type = u32(c.r[6]);
+        g_calls.string_type = u32(c.r[6]);
         if (FindMovie(g_pause)) {
             g_pause.inst = inst;
-            for (u32 at : g_pause.movie.gone) generated::Write16(at + 6u, g_pause.movie.transparent);
+            ShowKeys(g_pause.movie, g_pause.movie.gone, false);
         }
     }
     // The pause's main rows hidden from its first picture on (ours stand there; its opening animation showed them).
@@ -558,7 +404,7 @@ void Draw() {
     const bool pause = g_open && g_open->pause;
     // In the game's wide picture its letters are squeezed by (4/3) / the shape: ours too.
     const float aspect = ps2host::WideAspect();
-    SetMenuSqueeze(aspect > 1.34f ? (4.0f / 3.0f) / aspect : 1.0f);
+    SetMenuSqueeze(ps2host::wide::HorizontalScale(aspect));
     std::vector<ps2host::GameText> texts;
     const int page = opt::CurrentPage();
     const std::string head = page == opt::kTop ? "Recomp Options" : opt::PageName(page);
@@ -670,8 +516,8 @@ std::string GameWords(int id, const char* english, int nth = 0, bool legend = fa
 }
 
 bool MainWanted() {
-    return MovieValid(g_pause.movie) && !g_open && g_pv.menu >= 1 && g_pv.menu <= 4 && g_pause.row == 0 && g_pv.restart != 2 &&
-           g_pv.exit == 0 && (g_pv.psm < 1 || g_pv.psm > 4) && g_pv.challenge != 1 && g_pv.free_combat != 1;
+    return MovieValid(g_pause.movie) && !g_open && g_pv.menu() >= 1 && g_pv.menu() <= 4 && g_pause.row == 0 && g_pv.restart() != 2 &&
+           g_pv.exit() == 0 && (g_pv.psm() < 1 || g_pv.psm() > 4) && g_pv.challenge() != 1 && g_pv.free_combat() != 1;
     // (PSMPause_Check 1-4: the Start screens; the HUD sets 8 as it loads - build/pause_main.log.)
 }
 
@@ -682,7 +528,7 @@ std::pair<std::string, std::string> ExitQuestion() { return {"Exit Game?", ""}; 
 
 void DrawMain() {
     const float aspect = ps2host::WideAspect();
-    SetMenuSqueeze(aspect > 1.34f ? (4.0f / 3.0f) / aspect : 1.0f);
+    SetMenuSqueeze(ps2host::wide::HorizontalScale(aspect));
     std::vector<ps2host::GameText> texts;
     auto centred = [&](const std::string& s, float y, u32 colour) {
         MenuText(texts, s, 256.0f - MenuTextWidth(s) / 2, y, colour);
@@ -708,7 +554,13 @@ void PassToGame(lifted::Context& c, int state) {
     static const char* const kDigits[] = {"0", "1", "2", "3", "4"};
     std::fprintf(stderr, "[menu] PAUSE: the press to the game (PauseMenu_State %d)\n", state);
     SetVarText(c, g_pause, "PauseMenu_State", kDigits[state]);
-    g_pv.menu = state;      // our call goes past the hook
+    {   // our call goes past the hook: the tracker told as the game would be
+        ps2host::flp::SetVarCall ours;
+        ours.instance = g_pv.root;
+        ours.name = "PauseMenu_State";
+        ours.value = kDigits[state];
+        g_vars.Note(ours);
+    }
     g_pass = kPassPictures;
     g_main_on = false;
     // The game's main rows stay hidden (shown, they flashed up as the pause opened and closed - the maintainer
@@ -727,16 +579,16 @@ void MainFrame(lifted::Context& c) {
     }
     const bool wanted = MainWanted();
     if (wanted && !g_main_on) {
-        std::fprintf(stderr, "[menu] PAUSE rows ours (PauseMenu_State %d)\n", g_pv.menu);
+        std::fprintf(stderr, "[menu] PAUSE rows ours (PauseMenu_State %d)\n", g_pv.menu());
         g_main_on = true;
         g_confirm = false;
-        g_main_row = g_pv.menu == 2 ? kOptions : g_pv.menu == 3 ? kRestart : g_pv.menu == 4 ? kQuit : kContinue;
+        g_main_row = g_pv.menu() == 2 ? kOptions : g_pv.menu() == 3 ? kRestart : g_pv.menu() == 4 ? kQuit : kContinue;
         ShowKeys(g_pause.movie, g_pause.movie.main_rows, false);
         ps2host::HoldGameInput(true);
         g_held_before = ps2host::PadMenuHeld();
     } else if (!wanted && g_main_on) {
         std::fprintf(stderr, "[menu] PAUSE rows the game's (menu %d options %d restart %d exit %d psm %d)\n",
-                     g_pv.menu, g_pause.row, g_pv.restart, g_pv.exit, g_pv.psm);
+                     g_pv.menu(), g_pause.row, g_pv.restart(), g_pv.exit(), g_pv.psm());
         g_main_on = false;
         ps2host::SetGameTexts({});
         ps2host::HoldGameInput(false);
@@ -801,26 +653,26 @@ Screen TitleScreen() {
 
 void DrawTitle() {
     const float aspect = ps2host::WideAspect();
-    SetMenuSqueeze(aspect > 1.34f ? (4.0f / 3.0f) / aspect : 1.0f);
+    SetMenuSqueeze(ps2host::wide::HorizontalScale(aspect));
     std::vector<ps2host::GameText> texts;
     auto centred = [&](const std::string& s, float y, u32 colour, float scale) {
         MenuText(texts, s, kTitleX - MenuTextWidth(s, scale) / 2, y, colour, false, scale);
     };
-    if (g_title.confirm) {
+    if (g_title.confirm()) {
         const auto [first, second] = ExitQuestion();
         centred(first, kTitleFirst, kMenuChosen, kTitleScale);
         if (!second.empty()) centred(second, kTitleFirst + kTitleStep, kMenuChosen, kTitleScale);
-        centred(std::string("Yes"), kTitleFirst + 3 * kTitleStep, g_title.confirm_row == 0 ? kMenuChosen : kMenuBlue,
-                g_title.confirm_row == 0 ? kTitleChosenScale : kTitleScale);
-        centred(std::string("No"), kTitleFirst + 4 * kTitleStep, g_title.confirm_row == 1 ? kMenuChosen : kMenuBlue,
-                g_title.confirm_row == 1 ? kTitleChosenScale : kTitleScale);
+        centred(std::string("Yes"), kTitleFirst + 3 * kTitleStep, g_title.confirm_row() == 0 ? kMenuChosen : kMenuBlue,
+                g_title.confirm_row() == 0 ? kTitleChosenScale : kTitleScale);
+        centred(std::string("No"), kTitleFirst + 4 * kTitleStep, g_title.confirm_row() == 1 ? kMenuChosen : kMenuBlue,
+                g_title.confirm_row() == 1 ? kTitleChosenScale : kTitleScale);
     } else {
         static const char* const kEnglish[] = {"New Game", "Load", "Options", "Treasures"};
         for (int i = 1; i <= 5; ++i) {
             const std::string words =
                 i == 5 ? std::string("Exit Game")
                        : (g_title.words[i - 1].empty() ? std::string(kEnglish[i - 1]) : g_title.words[i - 1]);
-            const bool chosen = i == g_title.row;
+            const bool chosen = i == g_title.row();
             centred(MenuTextCovers(words) ? words : std::string(i == 5 ? "Exit Game" : kEnglish[i - 1]),
                     kTitleFirst + kTitleStep * float(i - 1) - (chosen ? 2.0f : 0.0f), chosen ? kMenuChosen : kMenuBlue,
                     chosen ? kTitleChosenScale : kTitleScale);
@@ -836,12 +688,11 @@ void TitleFrame(lifted::Context& c) {
     }
     static const bool enabled = ps2host::Setting("title_rows", "1") != "0";   // probes: the game's own rows
     const bool want = enabled && g_title.up && MovieValid(g_shell.movie) && !g_shell.movie.title_rows.empty() && !GameOptionsUp() &&
-                      !g_open && !g_main_on && g_pv.menu == 0 && g_title.inst;
+                      !g_open && !g_main_on && g_pv.menu() == 0 && g_title.inst;
     if (want && !g_title.on) {
         std::fprintf(stderr, "[menu] TITLE rows ours (ShellMenu_State %d)\n", g_title.game_row);
         g_title.on = true;
-        g_title.confirm = false;
-        g_title.row = std::clamp(g_title.game_row, 1, 4);
+        g_title.exit.Start(g_title.game_row - 1);
         ShowKeys(g_shell.movie, g_shell.movie.title_rows, false);
         ps2host::HoldGameInput(true);
         g_held_before = ps2host::PadMenuHeld();
@@ -860,36 +711,28 @@ void TitleFrame(lifted::Context& c) {
     const u16 held = ps2host::PadMenuHeld();
     const u16 pressed = u16(held & ~g_held_before);
     g_held_before = held;
-    if (g_title.confirm) {
-        if (pressed & 0x0050u) {
-            g_title.confirm_row ^= 1;
-            PlaySoundOn(c, s, "SND_MM_NAV_UPDN");
-        } else if (pressed & 0x4000u) {
-            if (g_title.confirm_row == 0) {
-                PlaySoundOn(c, s, "SND_MM_SELECT");
-                std::fprintf(stderr, "[menu] TITLE: EXIT GAME\n");
-                ps2host::QuitGame();
-            } else {
-                g_title.confirm = false;
-                PlaySoundOn(c, s, "SND_MM_BACK");
-            }
-        } else if (pressed & 0x1000u) {
-            g_title.confirm = false;
-            PlaySoundOn(c, s, "SND_MM_BACK");
-        }
-    } else if (pressed & 0x0050u) {
-        g_title.row = (g_title.row - 1 + ((pressed & 0x40u) ? 1 : 4)) % 5 + 1;
+    using Input = ps2host::menu::ExitRow::Input;
+    using Step = ps2host::menu::ExitRow::Step;
+    Step step = Step::kNone;
+    if (pressed & 0x0050u) step = g_title.exit.Press((pressed & 0x40u) ? Input::kDown : Input::kUp);
+    else if (pressed & 0x4000u) step = g_title.exit.Press(Input::kConfirm);
+    else if (pressed & 0x1000u) step = g_title.exit.Press(Input::kBack);
+    if (step == Step::kMoved || step == Step::kAnswer) {
         PlaySoundOn(c, s, "SND_MM_NAV_UPDN");
-    } else if (pressed & 0x4000u) {
-        if (g_title.row == 5) {
-            PlaySoundOn(c, s, "SND_MM_SELECT");
-            g_title.confirm = true;
-            g_title.confirm_row = 1;
-        } else {
+    } else if (step == Step::kQuit) {
+        PlaySoundOn(c, s, "SND_MM_SELECT");
+        std::fprintf(stderr, "[menu] TITLE: EXIT GAME\n");
+        ps2host::QuitGame();
+    } else if (step == Step::kClosed) {
+        PlaySoundOn(c, s, "SND_MM_BACK");
+    } else if (step == Step::kAsk) {
+        PlaySoundOn(c, s, "SND_MM_SELECT");
+    } else if (step == Step::kToGame) {
+        {
             // The game's Cross handler acts on /:ShellMenu_State (shell_flp.txt 5106-5141): set it to our row, then
             // the press (still held) goes through to the game for a few pictures.
             static const char* const kDigits[] = {"0", "1", "2", "3", "4"};
-            u32 n = PoolString(g_shell.movie, "/:ShellMenu_State"), v = PoolString(g_shell.movie, kDigits[g_title.row]);
+            u32 n = PoolString(g_shell.movie, "/:ShellMenu_State"), v = PoolString(g_shell.movie, kDigits[g_title.row()]);
             if (!(n && v)) {
                 // His session 12-09 22:28: after PAUSE > Quit Game the shell movie came back with the old handle still
                 // "valid" but its strings gone ("NOT SET"), the press went to the game on a stale row and the game
@@ -897,18 +740,18 @@ void TitleFrame(lifted::Context& c) {
                 g_shell.movie = Movie{};
                 FindMovie(g_shell);
                 n = PoolString(g_shell.movie, "/:ShellMenu_State");
-                v = PoolString(g_shell.movie, kDigits[g_title.row]);
+                v = PoolString(g_shell.movie, kDigits[g_title.row()]);
                 if (!(n && v)) {
-                    std::fprintf(stderr, "[menu] TITLE: row %d not set (shell movie %08X), press kept\n", g_title.row,
+                    std::fprintf(stderr, "[menu] TITLE: row %d not set (shell movie %08X), press kept\n", g_title.row(),
                                  g_shell.movie.base);
                     DrawTitle();
                     return;
                 }
                 std::fprintf(stderr, "[menu] TITLE: shell movie looked up again at %08X (row %d set)\n",
-                             g_shell.movie.base, g_title.row);
+                             g_shell.movie.base, g_title.row());
             }
             SetVar(c, g_title.inst, n, v);
-            std::fprintf(stderr, "[menu] TITLE: the press to the game (row %d%s)\n", g_title.row, n && v ? "" : ", NOT SET");
+            std::fprintf(stderr, "[menu] TITLE: the press to the game (row %d%s)\n", g_title.row(), n && v ? "" : ", NOT SET");
             // The game's rows stay hidden: shown here they stood in its animation to the next page (the maintainer
             // 2026-12-06: "the old menu" flashed up on the way into OPTIONS). Back on its main rows ours take over.
             g_title.on = false;
@@ -937,7 +780,7 @@ void WidescreenFrame(lifted::Context& c) {
     if (!object || object >= 0x02000000u) return;
     const bool on = G32(kWideFlag) != 0;
     if (on != want || (want && G32(object + 0x3B4u) == 0)) {
-        CallGame(
+        ps2host::CallGuest(
             c,
             [&](lifted::Context& k) {
                 k.r[4] = object;
@@ -965,7 +808,7 @@ bool GameplayHud() { return g_gameplay_hud.load(std::memory_order_relaxed); }
 bool EngineScene() { return g_engine_scene.load(std::memory_order_relaxed); }
 
 bool StartScreenOpen() {
-    const int v = g_psm_now.load(std::memory_order_relaxed);
+    const int v = g_vars.Value(kVarPsm);
     return v >= 1 && v <= 4;
 }
 
@@ -1066,14 +909,13 @@ void RegisterOptionsPage() {
     // A movie (4:3 PSS) between bars, or stretched with STRETCH CUTSCENES on (issue #4, 12-08: "i choosed to play the
     // cutscenes in fullscreen but they still play in 4:3" - the setting was never read here).
     ps2host::SetWidescreen([] {
-        return G32(kWideFlag) != 0 && (!MoviePlaying() || ps2host::SettingOn("stretch_cutscenes", false));
+        return ps2host::wide::WideRule(G32(kWideFlag) != 0, MoviePlaying(), ps2host::SettingOn("stretch_cutscenes", false));
     });
     // CUTSCENE ASPECT RATIO (his order 2026-12-12; P's engine row + bars, af6ac42): the in-engine scenes - staged to
     // the 4:3 edge only - between bars of the shape he picks (default: the ASPECT RATIO, no bars).
     ps2host::SetEngineCutscene([] { return EngineScene(); });
-    // The release's defaults are the engine's but CUTSCENE ENHANCEMENT on (his decision 2026-12-12: "alles auf
-    // standard außer cutscene enhancements das auf on"): a port default, never written (reset gives it too).
-    ps2host::SetSettingDefault("cutscene_enhancement", "on");
+    // CUTSCENE ENHANCEMENT stays at the engine's default, off (his rule 2026-12-13, all ports: only V-SYNC is on by
+    // default; the 2026-12-12 port default "on" is gone).
     // VOICE VOLUME at its most (400 %) unless the player moves it (his decision 2026-12-13: for this game only - the
     // engine's own fallback is the game's level, 100 %).
     ps2host::SetSettingDefault("voice_volume", "10");
@@ -1202,16 +1044,48 @@ void RegisterOptionsPage() {
     });
 }
 
+// SOUND MODE kept between runs (issue #11, the maintainer 2026-12-14 / 12-19): the game keeps Mono / Stereo /
+// Surround (the game object's +0x3BC) only in a save - at its start 0x1E42E8 takes the sound library's mode
+// (0x2D78E0, Surround on a fresh start), a load puts the save's back through the setter 0x1E1848(object, mode)
+// (which tells the library through 0x17FE48). Ours: the ini key sound_mode (mono / stereo / surround; unset = the
+// game's own way), written when the player changes it (SoundModeChosen, from the setter's override) and given back
+// through the game's own setter whenever the object holds another one - after the start, after every load (one
+// picture of the save's mode at most).
+static int SoundModeWanted() {
+    const std::string mode = ps2host::Setting("sound_mode");
+    return mode == "mono" ? 0 : mode == "stereo" ? 1 : mode == "surround" ? 2 : -1;
+}
+void SoundModeChosen(unsigned mode) {
+    static const char* const kNames[] = {"mono", "stereo", "surround"};
+    if (mode < 3 && SoundModeWanted() != int(mode)) ps2host::SetSetting("sound_mode", kNames[mode]);
+}
+static void SoundModeFrame(lifted::Context& c) {
+    const int want = SoundModeWanted();
+    if (want < 0) return;
+    const u32 object = G32(kGameObject);
+    const u32 had = object && object < 0x02000000u ? G32(object + 0x3BCu) : u32(want);
+    if (had == u32(want)) return;
+    std::fprintf(stderr, "[menu] SOUND MODE %d (sound_mode) given back - the game had %u\n", want, unsigned(had));
+    ps2host::CallGuest(
+        c,
+        [&](lifted::Context& k) {
+            k.r[4] = object;
+            k.r[5] = u32(want);
+        },
+        [](lifted::Context& k) { F_001E1848(k); });
+}
+
 void OptionsPageFrame(lifted::Context& c) {
     WidescreenFrame(c);
+    SoundModeFrame(c);
     // GameplayHud: no page of ours, no pause menu, no Start screen, the title's shell movie gone (once a picture).
     {
         // (Not the title's shell movie: it stays loaded in play - run 2026-12-12 horplus_329hor.)
         const bool shell = !HudRanRecently();
-        const bool hud = !g_open && !g_go && g_pv.menu == 0 && !(g_pv.psm >= 1 && g_pv.psm <= 4) && !shell;
+        const bool hud = !g_open && !g_go && g_pv.menu() == 0 && !(g_pv.psm() >= 1 && g_pv.psm() <= 4) && !shell;
         if (hud != g_gameplay_hud.load(std::memory_order_relaxed))
             std::fprintf(stderr, "[menu] gameplay HUD %d (open %d go %d pause %d psm %d shell %d)\n", int(hud),
-                         int(g_open != nullptr), int(g_go != nullptr), g_pv.menu, g_pv.psm, int(shell));
+                         int(g_open != nullptr), int(g_go != nullptr), g_pv.menu(), g_pv.psm(), int(shell));
         g_gameplay_hud.store(hud, std::memory_order_relaxed);
         // An in-engine scene (CUTSCENE ASPECT RATIO, his wish 2026-12-12: the scenes are staged to the 4:3 edge only -
         // the throne scene's servants walk in from off-screen): the game started (ShellState 1; the title is 0), its
@@ -1221,13 +1095,13 @@ void OptionsPageFrame(lifted::Context& c) {
         // (his hud22/hud23 sessions: 85 / 82 pictures of bars right after PauseMenu_State 0). 150 pictures' grace.
         static u64 menu_seen = 0;
         const u64 now = ps2host::GuestFrame();
-        const bool menu_up = g_open || g_go || g_pv.menu != 0 || (g_pv.psm >= 1 && g_pv.psm <= 8);
+        const bool menu_up = g_open || g_go || g_pv.menu() != 0 || (g_pv.psm() >= 1 && g_pv.psm() <= 8);
         if (menu_up) menu_seen = now;
-        const bool scene = g_pv.shell_state == 1 && (shell || g_pv.no_hud != 0) && !menu_up &&
+        const bool scene = g_pv.shell_state() == 1 && (shell || g_pv.no_hud() != 0) && !menu_up &&
                            now - menu_seen > 150 && !MoviePlaying();
         if (scene != g_engine_scene.load(std::memory_order_relaxed))
             std::fprintf(stderr, "[menu] in-engine scene %d at picture %llu (hud %d noHUD %d psm %d)\n", int(scene),
-                         (unsigned long long)ps2host::GuestFrame(), int(!shell), g_pv.no_hud, g_pv.psm);
+                         (unsigned long long)ps2host::GuestFrame(), int(!shell), g_pv.no_hud(), g_pv.psm());
         g_engine_scene.store(scene, std::memory_order_relaxed);
     }
     // A screen's OPTIONS came up: ours over them (back from Controller Display: on CONTROLS, its row).

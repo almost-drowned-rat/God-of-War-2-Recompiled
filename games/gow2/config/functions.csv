@@ -43,7 +43,7 @@ address,name,status,source,notes
 0x00103968,lifted::F_00103968,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x00103C30,lifted::F_00103C30,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00104580,lifted::F_00104580,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00105950,lifted::F_00105950,reconstructed,src/lifted/,lifted; not verified: untestable: only 2 cases ran
+0x00105950,lifted::F_00105950,reconstructed,src/lifted/,lifted; not verified: untestable: only 3 cases ran
 0x00105AF0,lifted::F_00105AF0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00105D38,lifted::F_00105D38,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00105D60,lifted::F_00105D60,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: ExecutionLimit: exceeded N instructions; likely an infinite loop"
@@ -308,7 +308,7 @@ address,name,status,source,notes
 0x00125940,lifted::F_00125940,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00125A30,lifted::F_00125A30,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00125C20,lifted::F_00125C20,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00125CB8,lifted::F_00125CB8,reconstructed,src/lifted/,lifted; not verified: untestable: only 2 cases ran
+0x00125CB8,lifted::F_00125CB8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00126148,lifted::F_00126148,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00126EB0,lifted::F_00126EB0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x001273C0,lifted::F_001273C0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -1081,7 +1081,7 @@ address,name,status,source,notes
 0x00164D08,lifted::F_00164D08,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00164DA0,lifted::F_00164DA0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00165238,lifted::F_00165238,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00165488,lifted::F_00165488,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00165490,lifted::F_00165490,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x001654A8,lifted::F_001654A8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00165520,lifted::F_00165520,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: ExecutionLimit: exceeded N instructions; likely an infinite loop"
 0x00165580,lifted::F_00165580,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -1107,7 +1107,7 @@ address,name,status,source,notes
 0x001686F8,lifted::F_001686F8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00168798,lifted::F_00168798,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00168848,lifted::F_00168848,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00168960,lifted::F_00168960,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
+0x00168960,lifted::F_00168960,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: ExecutionLimit: exceeded N instructions; likely an infinite loop"
 0x00168AB0,lifted::F_00168AB0,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: ExecutionLimit: exceeded N instructions; likely an infinite loop"
 0x00168B30,lifted::F_00168B30,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00168B70,lifted::F_00168B70,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -1180,7 +1180,7 @@ address,name,status,source,notes
 0x0016FF10,lifted::F_0016FF10,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0016FF88,lifted::F_0016FF88,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00170128,lifted::F_00170128,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00170188,lifted::F_00170188,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00170188,lifted::F_00170188,reconstructed,src/lifted/,lifted; not verified: untestable: only 1 cases ran
 0x001702C8,lifted::F_001702C8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00170338,lifted::F_00170338,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00170360,lifted::F_00170360,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -1249,7 +1249,7 @@ address,name,status,source,notes
 0x001786F0,lifted::F_001786F0,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: EmulationError: trap (break) at N"
 0x001787A0,lifted::F_001787A0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x001788F0,lifted::F_001788F0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x001789C0,lifted::F_001789C0,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: ExecutionLimit: exceeded N instructions; likely an infinite loop"
+0x001789C0,lifted::F_001789C0,reconstructed,src/lifted/,lifted; not verified: untestable: only 1 cases ran
 0x00178D80,lifted::F_00178D80,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00178E20,lifted::F_00178E20,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00178E70,lifted::F_00178E70,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -1479,7 +1479,7 @@ address,name,status,source,notes
 0x00187580,lifted::F_00187580,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00187588,lifted::F_00187588,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x001875A8,lifted::F_001875A8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x001875F8,lifted::F_001875F8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00187600,lifted::F_00187600,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00187640,lifted::F_00187640,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: ExecutionLimit: exceeded N instructions; likely an infinite loop"
 0x00187790,lifted::F_00187790,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x001877C0,lifted::F_001877C0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -1487,7 +1487,7 @@ address,name,status,source,notes
 0x00187898,lifted::F_00187898,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x001878B8,lifted::F_001878B8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x001879A0,lifted::F_001879A0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x001879E0,lifted::F_001879E0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x001879E8,lifted::F_001879E8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00187A40,lifted::F_00187A40,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00187A50,lifted::F_00187A50,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00187AE0,lifted::F_00187AE0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -1531,7 +1531,7 @@ address,name,status,source,notes
 0x001897E0,lifted::F_001897E0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00189908,lifted::F_00189908,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00189ED8,lifted::F_00189ED8,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: EmulationError: trap (break) at N"
-0x0018A068,lifted::F_0018A068,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x0018A070,lifted::F_0018A070,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0018A120,lifted::F_0018A120,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0018A180,lifted::F_0018A180,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0018A1C0,lifted::F_0018A1C0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -3155,7 +3155,7 @@ address,name,status,source,notes
 0x00216718,lifted::F_00216718,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00216738,lifted::F_00216738,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00216800,lifted::F_00216800,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00216858,lifted::F_00216858,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: ExecutionLimit: exceeded N instructions; likely an infinite loop"
+0x00216858,lifted::F_00216858,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: store of N byte(s) at unmapped N"
 0x002168A8,lifted::F_002168A8,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: ExecutionLimit: exceeded N instructions; likely an infinite loop"
 0x00216940,lifted::F_00216940,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002169A0,lifted::F_002169A0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -3742,13 +3742,6 @@ address,name,status,source,notes
 0x0024DFD8,lifted::F_0024DFD8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0024E030,lifted::F_0024E030,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0024E068,lifted::F_0024E068,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x0024E1E0,lifted::F_0024E1E0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x0024E230,lifted::F_0024E230,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x0024E248,lifted::F_0024E248,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x0024E288,lifted::F_0024E288,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x0024E2A8,lifted::F_0024E2A8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x0024E2B8,lifted::F_0024E2B8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x0024E2D0,lifted::F_0024E2D0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0024E728,lifted::F_0024E728,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0024E888,lifted::F_0024E888,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0024E958,lifted::F_0024E958,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -4614,7 +4607,7 @@ address,name,status,source,notes
 0x0027D678,lifted::F_0027D678,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0027D680,lifted::F_0027D680,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0027D690,lifted::F_0027D690,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x0027D6A0,lifted::F_0027D6A0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x0027D6A8,lifted::F_0027D6A8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0027D6B0,lifted::F_0027D6B0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0027D6C8,lifted::F_0027D6C8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0027D730,lifted::F_0027D730,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -4704,7 +4697,7 @@ address,name,status,source,notes
 0x0027F300,lifted::F_0027F300,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0027F320,lifted::F_0027F320,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0027F380,lifted::F_0027F380,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x0027F3E0,lifted::F_0027F3E0,reconstructed,src/lifted/,lifted; not verified: lifted run failed: callee failed (0x00200000: execution left the program at 0xDEAD0000)
+0x0027F3E0,lifted::F_0027F3E0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0027F440,lifted::F_0027F440,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0027F478,lifted::F_0027F478,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0027F518,lifted::F_0027F518,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -4732,10 +4725,10 @@ address,name,status,source,notes
 0x0027FCB8,lifted::F_0027FCB8,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: ExecutionLimit: exceeded N instructions; likely an infinite loop"
 0x0027FD10,lifted::F_0027FD10,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0027FD68,lifted::F_0027FD68,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: ExecutionLimit: exceeded N instructions; likely an infinite loop"
-0x0027FF00,lifted::F_0027FF00,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x0027FF08,lifted::F_0027FF08,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0027FF10,lifted::F_0027FF10,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0027FF78,lifted::F_0027FF78,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x0027FFA0,lifted::F_0027FFA0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x0027FFB0,lifted::F_0027FFB0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0027FFB8,lifted::F_0027FFB8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00280028,lifted::F_00280028,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00280130,lifted::F_00280130,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -4874,11 +4867,11 @@ address,name,status,source,notes
 0x00283CB8,lifted::F_00283CB8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00283D18,lifted::F_00283D18,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00283D78,lifted::F_00283D78,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00283DA8,lifted::F_00283DA8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00283DB0,lifted::F_00283DB0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00283DB8,lifted::F_00283DB8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00283DC0,lifted::F_00283DC0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00283DF0,lifted::F_00283DF0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00283E20,lifted::F_00283E20,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00283E28,lifted::F_00283E28,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00283E30,lifted::F_00283E30,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00283E38,lifted::F_00283E38,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00283E40,lifted::F_00283E40,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -4904,7 +4897,7 @@ address,name,status,source,notes
 0x00283FA8,lifted::F_00283FA8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00283FD0,lifted::F_00283FD0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00283FD8,lifted::F_00283FD8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00283FE0,lifted::F_00283FE0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00283FF0,lifted::F_00283FF0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00283FF8,lifted::F_00283FF8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00284000,lifted::F_00284000,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00284008,lifted::F_00284008,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -4937,7 +4930,7 @@ address,name,status,source,notes
 0x002844E0,lifted::F_002844E0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002844E8,lifted::F_002844E8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002844F0,lifted::F_002844F0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x002844F8,lifted::F_002844F8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00284508,lifted::F_00284508,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00284510,lifted::F_00284510,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00284518,lifted::F_00284518,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00284520,lifted::F_00284520,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -4953,12 +4946,12 @@ address,name,status,source,notes
 0x00284630,lifted::F_00284630,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00284638,lifted::F_00284638,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00284690,lifted::F_00284690,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x002846B0,lifted::F_002846B0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x002846B8,lifted::F_002846B8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002846C0,lifted::F_002846C0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x002846D0,lifted::F_002846D0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x002846D8,lifted::F_002846D8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002847A0,lifted::F_002847A0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002847A8,lifted::F_002847A8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x002847F0,lifted::F_002847F0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00284800,lifted::F_00284800,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00284820,lifted::F_00284820,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00284838,lifted::F_00284838,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00284840,lifted::F_00284840,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -4980,7 +4973,7 @@ address,name,status,source,notes
 0x00284AB0,lifted::F_00284AB0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00284AE0,lifted::F_00284AE0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00284B10,lifted::F_00284B10,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00284B20,lifted::F_00284B20,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00284B28,lifted::F_00284B28,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00284CA8,lifted::F_00284CA8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00284F08,lifted::F_00284F08,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00284F90,lifted::F_00284F90,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -5012,9 +5005,9 @@ address,name,status,source,notes
 0x00285360,lifted::F_00285360,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00285390,lifted::F_00285390,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002853A8,lifted::F_002853A8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x002853C0,lifted::F_002853C0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x002853C8,lifted::F_002853C8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00285408,lifted::F_00285408,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00285440,lifted::F_00285440,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00285450,lifted::F_00285450,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00285458,lifted::F_00285458,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002854A8,lifted::F_002854A8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002854D8,lifted::F_002854D8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -5044,9 +5037,9 @@ address,name,status,source,notes
 0x00285C98,lifted::F_00285C98,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00285CB8,lifted::F_00285CB8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00285D38,lifted::F_00285D38,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00285D40,lifted::F_00285D40,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00285D50,lifted::F_00285D50,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00285D58,lifted::F_00285D58,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00285D70,lifted::F_00285D70,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00285D80,lifted::F_00285D80,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00285D88,lifted::F_00285D88,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00285D90,lifted::F_00285D90,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00285D98,lifted::F_00285D98,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -5071,11 +5064,11 @@ address,name,status,source,notes
 0x00285F98,lifted::F_00285F98,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00285FA8,lifted::F_00285FA8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00285FB0,lifted::F_00285FB0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00285FF8,lifted::F_00285FF8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00286008,lifted::F_00286008,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00286038,lifted::F_00286038,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: ExecutionLimit: exceeded N instructions; likely an infinite loop"
 0x002860E8,lifted::F_002860E8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002860F0,lifted::F_002860F0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x002860F8,lifted::F_002860F8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00286100,lifted::F_00286100,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00286128,lifted::F_00286128,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00286160,lifted::F_00286160,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00286168,lifted::F_00286168,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -5085,13 +5078,13 @@ address,name,status,source,notes
 0x00286290,lifted::F_00286290,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00286350,lifted::F_00286350,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002863A8,lifted::F_002863A8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x002863B8,lifted::F_002863B8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x002863C0,lifted::F_002863C0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002863E8,lifted::F_002863E8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002863F0,lifted::F_002863F0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00286418,lifted::F_00286418,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00286420,lifted::F_00286420,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00286428,lifted::F_00286428,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00286430,lifted::F_00286430,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00286440,lifted::F_00286440,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00286448,lifted::F_00286448,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00286450,lifted::F_00286450,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00286458,lifted::F_00286458,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -5172,11 +5165,11 @@ address,name,status,source,notes
 0x00287180,lifted::F_00287180,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00287220,lifted::F_00287220,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00287228,lifted::F_00287228,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x002872A0,lifted::F_002872A0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x002872B0,lifted::F_002872B0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002872B8,lifted::F_002872B8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00287350,lifted::F_00287350,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00287360,lifted::F_00287360,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00287368,lifted::F_00287368,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x002873E8,lifted::F_002873E8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x002873F8,lifted::F_002873F8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00287400,lifted::F_00287400,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002874C0,lifted::F_002874C0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002874E0,lifted::F_002874E0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -5192,20 +5185,20 @@ address,name,status,source,notes
 0x00287898,lifted::F_00287898,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002878B8,lifted::F_002878B8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002878C0,lifted::F_002878C0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00287948,lifted::F_00287948,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00287958,lifted::F_00287958,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00287960,lifted::F_00287960,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x002879E8,lifted::F_002879E8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x002879F8,lifted::F_002879F8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00287A00,lifted::F_00287A00,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00287A88,lifted::F_00287A88,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00287A98,lifted::F_00287A98,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00287AA0,lifted::F_00287AA0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00287B48,lifted::F_00287B48,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00287C20,lifted::F_00287C20,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00287C28,lifted::F_00287C28,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00287C88,lifted::F_00287C88,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00287C98,lifted::F_00287C98,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00287CA0,lifted::F_00287CA0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00287D10,lifted::F_00287D10,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00287D20,lifted::F_00287D20,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00287D28,lifted::F_00287D28,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x00287D88,lifted::F_00287D88,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x00287D98,lifted::F_00287D98,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00287DA0,lifted::F_00287DA0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00287DA8,lifted::F_00287DA8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x00287DB0,lifted::F_00287DB0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -5364,11 +5357,11 @@ address,name,status,source,notes
 0x0028BCF8,lifted::F_0028BCF8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0028BD00,lifted::F_0028BD00,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x0028BD08,lifted::F_0028BD08,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x0028BD10,lifted::F_0028BD10,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
+0x0028BD10,lifted::F_0028BD10,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: store of N byte(s) at unmapped N"
 0x0028BEB8,lifted::F_0028BEB8,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x0028C068,lifted::F_0028C068,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x0028C0B0,lifted::F_0028C0B0,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
-0x0028C100,lifted::F_0028C100,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: store of N byte(s) at unmapped N"
+0x0028C100,lifted::F_0028C100,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x0028C2C8,lifted::F_0028C2C8,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x0028C4A0,lifted::F_0028C4A0,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x0028C668,lifted::F_0028C668,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
@@ -5388,20 +5381,20 @@ address,name,status,source,notes
 0x0028D9E8,lifted::F_0028D9E8,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x0028DAA8,lifted::F_0028DAA8,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x0028DD20,lifted::F_0028DD20,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
-0x0028DFA0,lifted::F_0028DFA0,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
+0x0028DFA0,lifted::F_0028DFA0,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: store of N byte(s) at unmapped N"
 0x0028E158,lifted::F_0028E158,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x0028E310,lifted::F_0028E310,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x0028E358,lifted::F_0028E358,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
-0x0028E3B0,lifted::F_0028E3B0,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: store of N byte(s) at unmapped N"
+0x0028E3B0,lifted::F_0028E3B0,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x0028E588,lifted::F_0028E588,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x0028E768,lifted::F_0028E768,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x0028E910,lifted::F_0028E910,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x0028EAC0,lifted::F_0028EAC0,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: ExecutionLimit: exceeded N instructions; likely an infinite loop"
 0x0028EAF8,lifted::F_0028EAF8,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: ExecutionLimit: exceeded N instructions; likely an infinite loop"
-0x0028EB38,lifted::F_0028EB38,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: store of N byte(s) at unmapped N"
+0x0028EB38,lifted::F_0028EB38,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x0028ED00,lifted::F_0028ED00,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
-0x0028EED8,lifted::F_0028EED8,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: store of N byte(s) at unmapped N"
-0x0028F0A0,lifted::F_0028F0A0,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: store of N byte(s) at unmapped N"
+0x0028EED8,lifted::F_0028EED8,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
+0x0028F0A0,lifted::F_0028F0A0,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x0028F278,lifted::F_0028F278,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x0028F2C8,lifted::F_0028F2C8,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
 0x0028F328,lifted::F_0028F328,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
@@ -6341,7 +6334,7 @@ address,name,status,source,notes
 0x002C7310,lifted::F_002C7310,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002C7358,lifted::F_002C7358,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002C73B8,lifted::F_002C73B8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x002C73F8,lifted::F_002C73F8,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: MemoryFault: load of N byte(s) at unmapped N"
+0x002C73F8,lifted::F_002C73F8,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: ExecutionLimit: exceeded N instructions; likely an infinite loop"
 0x002C7DD8,lifted::F_002C7DD8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002C7E08,lifted::F_002C7E08,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002C8D00,lifted::F_002C8D00,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
@@ -6629,7 +6622,7 @@ address,name,status,source,notes
 0x002D4718,lifted::F_002D4718,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002D4768,EnableIntr,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002D4780,lifted::F_002D4780,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
-0x002D47E0,lifted::F_002D47E0,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
+0x002D47E8,lifted::F_002D47E8,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002D4820,lifted::F_002D4820,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002D4860,RFU083,lifted,src/lifted/,lifted instruction by instruction; registers and memory differential-tested against the original
 0x002D4878,lifted::F_002D4878,reconstructed,src/lifted/,"lifted; not verified: untestable: original, every memory profile: ExecutionLimit: exceeded N instructions; likely an infinite loop"

@@ -14,14 +14,19 @@
 #include "menu_font.h"
 #include "options_page.h"
 #include "ps2host/disc.h"
+#include "ps2host/frame_pacing.h"
+#include "ps2host/guest_types.h"
 #include "ps2host/host.h"
 #include "ps2host/iop_vm.h"
+#include "ps2host/libkernel_bindings.h"
+#include "ps2host/logic_rate.h"
 #include "ps2host/mc2.h"
 #include "ps2host/memory.h"
 #include "ps2host/prompts.h"
 #include "ps2host/run.h"
 #include "ps2host/settings.h"
 #include "ps2host/texture_pack.h"
+#include "ps2host/wide_picture.h"
 
 #include <algorithm>
 #include <atomic>
@@ -35,7 +40,11 @@
 #include <cstdarg>
 #include <string>
 #include <thread>
+#include <unordered_map>
 #include <vector>
+
+// The 60-Hz sites (game.json "logic_rate"; engine/tools/logic_rate_sites.py writes this, consolidation A.2).
+#include "logic_rate_sites.inc"
 
 void F_00191978(lifted::Context& c);   // the movie loop's "finished?" (lifted)
 void F_00190CF8(lifted::Context& c);   // the movie's "skippable" flag 0x2D7B24 = a0 (lifted)
@@ -81,6 +90,7 @@ void F_001A55D8(lifted::Context& c);   // the other Circle mash meter, each fram
 void F_001A99E8(lifted::Context& c);   // the mash meter of doors, levers, struggles, each frame (meter 0x32FDC4, lifted)
 void F_002165B8(lifted::Context& c);   // "was button a1 just pressed?" for an object (lifted)
 void F_001E75B8(lifted::Context& c);   // the HUD symbol: made an instance of its movie (a0 hud, a1 symbol) (lifted)
+void F_001E1848(lifted::Context& c);   // the game's SetSoundMode(object, mode) (lifted)
 void F_0025A9A0(lifted::Context& c);   // a HUD button symbol: slot a0 shows symbol a1 (0 hides it) (lifted)
 
 namespace {
@@ -330,6 +340,15 @@ void DoorPlace(float& x, float& y, float& scale) {
     }
     x = px, y = py, scale = ps;
 }
+// The game's SOUND MODE setter 0x1E1848(object, mode) (issue #11; options_page.cpp SoundModeFrame): called by the
+// menu's set-variable (0x1E1588, returning to 0x1E159C - the game's OPTIONS row and ours alike), by a load (0x1E7780,
+// returning to 0x1E77EC: the save's mode) and by SoundModeFrame. Only the menu's choice goes into the ini.
+void SoundModeSet(lifted::Context& c) {
+    const u32 from = u32(c.r[31]), mode = u32(c.r[5]);
+    F_001E1848(c);
+    if (from == 0x001E159Cu) gow2::SoundModeChosen(mode);
+}
+
 void HudPromptMade(u32 hud);
 void HudSymbolPlace(lifted::Context& c) {
     const u32 hud = u32(c.r[4]);
@@ -732,29 +751,26 @@ void MashAsk(lifted::Context& c) {
 // BLOOD STAYS (GAME ENHANCEMENTS, the maintainer 2026-11-26 / 12-01; off = the original; FINDINGS "Blood marks on
 // floors"): the floor's blood marks are drawn by VU1 from blocks of drops, 3 qwords a drop {x, y, z, birth} {axis}
 // {axis, end}, referred to (DMA REF tags) by the group after the TEX0 of their texture (TBP 0x730, PSMT8H, 64x64);
-// each batch gets {.., .., 1/60, now} and the drop's alpha falls with now - birth. On, each drop's birth is kept at
-// most kBloodAge behind "now" - the fade never starts; a mark goes only when the game reuses its slot for new blood.
+// each batch gets {.., .., 1/60, now} and the drop's alpha falls with now - birth. On, a drop lives twice its own
+// time (the maintainer 2026-12-20: "nimm die originalzeiten von gow ii und verdoppel diese"; ~9 s -> ~18 s, end -
+// birth varies - FINDINGS): its clock runs at 1 / blood_factor (default 2) of the game's - the original's look and
+// fade, only slower. Each new "now", every kept drop's birth and end (third qword's w, absolute) move ahead by
+// step * (1 - 1/blood_factor), step = now - the clock before (0 when it stood or jumped > 0.25 s). Kept in the drop
+// itself, no memory of our own: God of War moves drops to other pool slots (P2 12-20, gow1 KeepBlood: a per-slot
+// memory restarted moved drops' clocks), and the age goes with the drop. (Until 12-20 the birth was held 0.5 s
+// behind now for good and the end pushed a minute ahead: the marks stayed until the game reused their slots.)
 // Only the packet 0x16C498 has just written is looked at (the DMA cursor *0x3630E8 before and after it), and a block
 // only when it looks like the marks' (a multiple of 3 qwords, one floor height, times near "now").
-constexpr float kBloodAge = 0.5f;
 // The marks' blocks hold up to 32 drops; the larger ones (up to 40 in the first fight) are spray in flight.
 constexpr u32 kBloodMaxQwords = 0x60;
 constexpr u64 kBloodTex0 = 0x730ull | (1ull << 14) | (0x1Bull << 20) | (6ull << 26) | (6ull << 30);   // its low bits
 
-float AsFloat(u32 bits) {
-    float f;
-    std::memcpy(&f, &bits, 4);
-    return f;
-}
-u32 AsBits(float f) {
-    u32 bits;
-    std::memcpy(&bits, &f, 4);
-    return bits;
-}
+using ps2host::guest::AsBits;     // the guest's floats (guest_types.h, the toolkit's since 12-14)
+using ps2host::guest::AsFloat;
 
 // Diagnosis (log_blood=1): which REF blocks after the marks' TEX0 are kept, and why the others are not - the
 // question whether the game also draws marks on walls (drops of one block at different heights, upright axes).
-struct BloodCount { u32 kept = 0, size = 0, height = 0, time = 0, shown = 0, big = 0, big_max = 0, odd = 0; };
+struct BloodCount { u32 kept = 0, size = 0, height = 0, time = 0, shown = 0, big = 0, big_max = 0, odd = 0, moved = 0; };
 BloodCount g_blood;
 
 void ShowBloodBlock(u32 at, u32 qwords, float now) {
@@ -771,6 +787,40 @@ void ShowBloodBlock(u32 at, u32 qwords, float now) {
                  "{%.3f %.3f %.3f %.3f} {%.3f %.3f %.3f end %.2f}, now %.2f\n", at, qwords, double(lo), double(hi),
                  f(0, 0), f(0, 1), f(0, 2), f(0, 3), f(1, 0), f(1, 1), f(1, 2), f(1, 3), f(2, 0), f(2, 1), f(2, 2),
                  f(2, 3), double(now));
+}
+
+// The marks' clocks: every emitter runs its own (P2 12-20, God of War: the emitter's clock E+0x168, the batch's "now";
+// with one clock for all a new hit's fresh drops were not slowed and went first - his look). A batch's step is its
+// "now" minus the nearest clock below it seen before (within 0.25 s; none = a new emitter, step 0); the clock then
+// stands at "now". A drop moves once per "now" (a block may be drawn more than once a picture).
+struct BloodClockSeen { float now = 0.0f, step = 0.0f; u32 used = 0; };
+std::vector<BloodClockSeen> g_blood_clocks;
+std::unordered_map<u32, float> g_blood_moved;     // a drop's birth address -> the "now" it was last moved at
+u32 g_blood_calls = 0;                            // BloodDraw calls, the clocks' age
+float g_blood_now = -1.0f, g_blood_step = 0.0f;   // the last batch's (log_blood)
+
+float BloodStep(float now) {
+    BloodClockSeen* below = nullptr;
+    for (BloodClockSeen& c : g_blood_clocks) {
+        if (c.now == now) {                       // this clock at this "now" again
+            c.used = g_blood_calls;
+            return c.step;
+        }
+        if (c.now < now && now - c.now <= 0.25f && (!below || c.now > below->now)) below = &c;
+    }
+    if (below) {
+        *below = BloodClockSeen{now, now - below->now, g_blood_calls};
+        return below->step;
+    }
+    // a new clock: the oldest one's place when the list is full
+    if (g_blood_clocks.size() < 64) {
+        g_blood_clocks.push_back(BloodClockSeen{now, 0.0f, g_blood_calls});
+    } else {
+        *std::min_element(g_blood_clocks.begin(), g_blood_clocks.end(),
+                          [](const BloodClockSeen& a, const BloodClockSeen& b) { return a.used < b.used; }) =
+            BloodClockSeen{now, 0.0f, g_blood_calls};
+    }
+    return 0.0f;
 }
 
 void KeepBloodBlock(u32 at, u32 qwords, float now) {
@@ -797,18 +847,36 @@ void KeepBloodBlock(u32 at, u32 qwords, float now) {
         }
     }
     if (log) ++g_blood.kept;
+    static const float factor = std::max(float(std::atof(ps2host::Setting("blood_factor", "2").c_str())), 1.0f);
+    g_blood_now = now;
+    g_blood_step = BloodStep(now);
+    const float slow = g_blood_step * (1.0f - 1.0f / factor);
+    if (slow <= 0.0f) return;
     for (u32 d = 0; d < qwords; d += 3) {
         const u32 birth_at = at + d * 16 + 12, end_at = at + (d + 2) * 16 + 12;
-        if (AsFloat(generated::ReadU32(birth_at)) < now - kBloodAge) generated::Write32(birth_at, AsBits(now - kBloodAge));
-        // past its end a drop is drawn at alpha 0: its end kept a minute ahead
-        if (AsFloat(generated::ReadU32(end_at)) < now + 60.0f) generated::Write32(end_at, AsBits(now + 60.0f));
+        auto [moved, first] = g_blood_moved.try_emplace(birth_at, now);
+        if (!first) {
+            if (moved->second == now) continue;   // moved at this "now" already
+            moved->second = now;
+        }
+        const float birth = AsFloat(generated::ReadU32(birth_at));
+        const float shift = std::min(slow, std::max(now - birth, 0.0f));   // never born after now
+        if (shift <= 0.0f) continue;
+        generated::Write32(birth_at, AsBits(birth + shift));
+        generated::Write32(end_at, AsBits(AsFloat(generated::ReadU32(end_at)) + shift));
+        if (log) ++g_blood.moved;
     }
 }
 
 void BloodDraw(lifted::Context& c) {
     const u32 from = u32(generated::ReadU32(0x003630E8u));
     F_0016C498(c);
-    if (!ps2host::SettingOn("blood_stays")) return;              // read each time: the menu line acts at once
+    if (!ps2host::SettingOn("blood_stays")) {                    // read each time: the menu line acts at once
+        if (!g_blood_clocks.empty()) g_blood_clocks.clear();    // on again: the clocks start afresh
+        if (!g_blood_moved.empty()) g_blood_moved.clear();
+        return;
+    }
+    if (++g_blood_calls % 3600 == 0 && g_blood_moved.size() > 65536) g_blood_moved.clear();   // a bound, now and then
     const u32 to = u32(generated::ReadU32(0x003630E8u));
     if (to <= from || to - from > 0x100000u || (from & 15u) != 0) return;
     for (u32 q = from; q + 16 <= to; q += 16) {
@@ -828,8 +896,9 @@ void BloodDraw(lifted::Context& c) {
     static const bool log = ps2host::SettingOn("log_blood");
     static u32 calls = 0;
     if (log && ++calls % 60 == 0) {
-        std::fprintf(stderr, "[blood] 60 draws: blocks kept %u, not kept: size %u, heights %u, times %u "
-                     "(size: not 3n %u, over 0x60 %u up to %u)\n", g_blood.kept, g_blood.size, g_blood.height,
+        std::fprintf(stderr, "[blood] 60 draws: blocks kept %u (drops slowed %u, clock %.2f step %.4f), not kept: "
+                     "size %u, heights %u, times %u (size: not 3n %u, over 0x60 %u up to %u)\n", g_blood.kept,
+                     g_blood.moved, double(g_blood_now), double(g_blood_step), g_blood.size, g_blood.height,
                      g_blood.time, g_blood.odd, g_blood.big, g_blood.big_max);
         g_blood = BloodCount{};
     }
@@ -1156,7 +1225,7 @@ void UiPath1Filter(u32 program, u32* words, u32 count) {
         // ASPECT RATIO, not the game's wide flag 0x2D8068: the game clears that at times (his session 2026-12-13:
         // the UI stretched again after a load and the upgrade screen) while the port keeps the picture wide.
         if (aspect < 1.34f) return;
-        k = (4.0f / 3.0f) / aspect;
+        k = ps2host::wide::HorizontalScale(aspect);
     }
     SqueezeGif(words, count, k, cx);
 }
@@ -1188,6 +1257,7 @@ void CameraProjection(lifted::Context& c) {
         F_00177008(c);
         return;
     }
+    // (Not wide::HorPlusZoom: its 1 / ((4/3) / aspect) can differ from aspect x 0.75 in the last bit - the pictures.)
     generated::Write32(cam + 0x378u, AsBits(aspect * 0.75f));
     F_00177008(c);
     generated::Write32(cam + 0x378u, zoom);
@@ -1368,7 +1438,7 @@ void InitPrompts() {
                 return !(e && e[0] == '0');
             }();
             const float aspect = ps2host::WideAspect();
-            const float k = aspect < 1.34f ? 1.0f : (4.0f / 3.0f) / aspect;
+            const float k = ps2host::wide::HorizontalScale(aspect);
             const float x0 = hud_edges ? 512.0f - (512.0f - 405.0f) * k : 256.0f + (405.0f - 256.0f) * k;
             return lx >= x0;
         });
@@ -1617,24 +1687,17 @@ void FrameEnd(lifted::Context& c) {
     // The setting read here, at run time: at the overrides' registration the run's --setting values are not in yet.
     // ON by default since engine 3104ec5 (the rename fix: the HUD clean with it - build/m1_frames_hud3104_v1; real
     // time EE 100 % -> 59-62 %, pictures/s the same 45-48); frame_end_sleep=0: the game's own spin.
-    static const bool sleep = ps2host::Setting("frame_end_sleep", "1") != "0";
-    if (!sleep) {
+    // (The toolkit's frame_pacing since 12-14, consolidation C.13: the same steps by address.)
+    if (!ps2host::frame_pacing::SleepOn()) {
         F_00186C00(c);
         return;
     }
     F_0018AB28(c);
     F_0014D800(c);
     F_0025ED38(c);
-    const u32 t = u32(generated::ReadU32(0x10000000u));          // Timer0's count
-    if (t < u32(generated::ReadU32(0x002FCCF8u)))               // it wrapped since the last frame
-        generated::Write64(0x00336920u, generated::ReadU64(0x00336920u) + 0x10000u);
-    const u64 clock = generated::ReadU64(0x00336920u) + u64(t);
-    generated::Write32(0x002FCCF8u, t);
-    generated::Write32(0x002D7A74u, u32(s32(u32(clock)) - s32(u32(generated::ReadU32(0x0036A098u)))));
-    {
-        ps2host::InterruptWait wait;
-        while (u32(generated::ReadU32(0x002D7A94u)) == 1u) ps2host::SleepUntilNextInterrupt();
-    }
+    // The Timer0 frame clock: last count 0x2FCCF8, wraps 0x336920, the game's stamp 0x2D7A74 against 0x36A098.
+    ps2host::frame_pacing::AdvanceFrameClock({0x002FCCF8u, 0x00336920u, 0x002D7A74u, 0x0036A098u});
+    ps2host::frame_pacing::WaitWhileOne(0x002D7A94u);
     const s32 fps = s32(u32(generated::ReadU32(0x002D7A48u)));
     if (fps != 0) {                                              // the original's break 7 on a zero divisor
         // The original's 50 is the immediate at 0x186CC4 - one of the logic-rate sites (kRates[0]: 60 at 60 Hz, 120
@@ -1654,23 +1717,7 @@ void FrameEnd(lifted::Context& c) {
 // fight (build/deck_threads_sample_ee.log, 4 cores / 8 threads) - a whole SMT sibling's worth on a 4-core machine.
 // Asleep as in FrameEnd (frame_end_sleep=0: the game's spin). On leaving: v0 = 20000, v1 = the flag's last value
 // (not 1), a0 = 0x2D0000, as the original leaves them.
-void PictureEndWait(lifted::Context& c) {
-    static const bool sleep = ps2host::Setting("frame_end_sleep", "1") != "0";
-    if (!sleep) {
-        F_0018ABC8(c);
-        return;
-    }
-    u32 flag = u32(generated::ReadU32(0x002D7A94u));
-    if (flag == 1u) {
-        ps2host::InterruptWait wait;
-        while ((flag = u32(generated::ReadU32(0x002D7A94u))) == 1u) ps2host::SleepUntilNextInterrupt();
-    } else {
-        flag = 1u;                                               // not entered: v1 keeps the compared 1
-    }
-    c.r[2] = 0x4E20u;
-    c.r[3] = u64(s64(s32(flag)));
-    c.r[4] = 0x002D0000u;
-}
+void PictureEndWait(lifted::Context& c) { ps2host::frame_pacing::PictureEndWait(c, 0x002D7A94u, 20000, F_0018ABC8); }
 
 // Test runs without the movies (M2, the maintainer 2026-11-24: skip the cutscenes to save time):
 // run setting skip_movies=1 (--setting skip_movies=1). 0x00191978 says whether the movie is finished (+0x154 of the
@@ -1936,51 +1983,10 @@ void ScreenBits(lifted::Context& c) {
 // logic_hz=50 (test runs) keeps the PAL values, for comparing. logic_hz=120 (M3, the maintainer 2026-11-24: 120 Hz
 // test and integration once 60 runs cleanly) scales the same sites to 120 per second; it needs 120-Hz guest blanks
 // (MainRoutine sets the engine's guest rate to 119.88, engine d406476) - at 59.94-Hz blanks it would run at half speed.
-// kKeep = the instruction's own value at that rate (ResetImmediate).
-struct ImmediateValue { u64 sixty; u64 one_twenty; const char* what; };
-constexpr u64 kKeep = ~0ull;
-constexpr ImmediateValue kRates[] = {
-    {0x3C, 0x78, "0x186CC4 addiu 50 -> 60 / 120"}, {0x3C, 0x78, "0x189F6C addiu 50 -> 60 / 120"},
-    {0x42700000, 0x42F00000, "0x12B9C4 lui 50.0"}, {0x42700000, 0x42F00000, "0x18A030 lui 50.0 (timing core)"},
-    {0x42700000, 0x42F00000, "0x1A0D50 lui 50.0"}, {0x42700000, 0x42F00000, "0x1B8C00 lui 50.11 (ori: entry 26)"},
-    {0x42700000, 0x42F00000, "0x1BE850 lui 50.0"}, {0x42700000, 0x42F00000, "0x1BEA20 lui 50.0"},
-    {0x42700000, 0x42F00000, "0x1BF87C lui 50.0"}, {0x42700000, 0x42F00000, "0x1F68D0 lui 50.15 (ori: entry 27)"},
-    {0x42700000, 0x42F00000, "0x1F7CB8 lui 50.0"}, {0x42700000, 0x42F00000, "0x1F92D0 lui 50.0"},
-    {0x42700000, 0x42F00000, "0x1FB214 lui 50.0"},
-    // 0x21B084 (F_0021B080, the red souls' flight - called with the frame's step, 1/60 at 60 Hz): NOT a rate. Kept at
-    // 50.0: converted, the souls were thin pale streaks instead of the thick deep-red clouds his PCSX2 (US) shots show;
-    // kept, they match them (his reports 12-09; bisect tools/m1/runs_2026-12-10_souls_keep_pal.sh, mask 0x2000).
-    {kKeep, kKeep, "0x21B084 lui 50.0 (souls: kept)"},
-    {0x42700000, 0x42F00000, "0x227E28 lui 50.0"}, {0x42700000, 0x42F00000, "0x228720 lui 50.0"},
-    {0x42700000, 0x42F00000, "0x2388C0 lui 50.0"}, {0x42700000, 0x42F00000, "0x23ED80 lui 50.0"},
-    {0x42700000, 0x42F00000, "0x242BC0 lui 50.0"}, {0x42700000, 0x42F00000, "0x243120 lui 50.0"},
-    {0x42700000, 0x42F00000, "0x24430C lui 50.0"}, {0x42700000, 0x42F00000, "0x24DA20 lui 50.0"},
-    // Timer0 ticks per blank / 100: 115.2 (50 Hz) -> 96.1 (59.94) -> 48.05 (119.88).
-    {0x42C00000, 0x42400000, "0x189FD8 lui 115.2 (high)"}, {0x3333, 0x3333, "0x189FDC ori 115.2 (low)"},
-    // 1/fps^2: 1/2500 -> 1/3600 -> 1/14400.
-    {0x39910000, 0x38910000, "0x102860 lui 1/2500 (high)"}, {0xA2B4, 0xA2B4, "0x102864 ori 1/2500 (low)"},
-    // The low halves of 50.11 / 50.15: kept at 60 (60.11 / 60.15, as the US game), exact at 120 (120.11 / 120.15).
-    {kKeep, 0x3852, "0x1B8C14 ori 0x70A4"},          {kKeep, 0x4CCD, "0x1F68E0 ori 0x999A"},
-};
-constexpr int kImmediates = sizeof kRates / sizeof kRates[0];
-static_assert(kImmediates == 28, "game.json lists 28 immediates");
-
-int LogicHz() {
-    const std::string v = ps2host::Setting("logic_hz", "60");
-    return v == "50" ? 50 : v == "120" ? 120 : 60;
-}
-
-void ApplyLogicRate(int hz) {
-    // Diagnosis (2026-12-01, the intro ~47 % fast at 60 Hz in real time): logic_keep_pal=<hex mask> keeps the
-    // immediates whose bit is set at their PAL value (bit k = kRates[k]) - to find the site by halves. Unset: none.
-    const u64 keep_pal = std::strtoull(ps2host::Setting("logic_keep_pal", "0").c_str(), nullptr, 16);
-    for (int k = 0; k < kImmediates; ++k) {
-        u64 v = hz == 120 ? kRates[k].one_twenty : hz == 60 ? kRates[k].sixty : kKeep;
-        if ((keep_pal >> k) & 1u) v = kKeep;
-        if (v == kKeep) lifted::ResetImmediate(k);
-        else lifted::SetImmediate(k, v);
-    }
-}
+// The sites and the rate maths: game.json "logic_rate" -> port/logic_rate_sites.inc -> ps2host::logic_rate (the
+// toolkit since A.2; this port's own table until 12-14). The souls' 0x21B084 stays a keep site; logic_keep_pal=<hex
+// mask> keeps sites by bit as before (bit k = immediate k).
+int LogicHz() { return ps2host::logic_rate::Hz(); }
 
 // FAST BOOT (the maintainer 2026-12-06: the start's black window "1-2.5 s" if it can be, safely). From the main
 // routine until the first menu movie runs its scripts (the title or a boot screen - the first picture), the vertical
@@ -1989,7 +1995,7 @@ void ApplyLogicRate(int hz) {
 // - off at the first menu movie's set-variable call (gow2::MenuMovieSeen; the boot plays no movie), at the latest
 //   after kFastBootPictures pictures - never into anything shown;
 // - the IOP (disc, sound driver) keeps its own real-time clock: its waits stay as long as they are, so the game can
-//   never run ahead of the disc or the sound; the loader's wait (LoaderWaitStep) gives it its slices as before;
+//   never run ahead of the disc or the sound; the loader's wait (its IOP poll site) gives it its slices as before;
 // - 8x at most: above it the blank timer's stall reset brings normal pace back (2026-12-06), 16x/32x measured slower.
 // fast_boot=0 switches it off (the plain start: ~4.6 s to the first picture, 8x: ~3.0 s).
 constexpr unsigned kFastBootPictures = 900;
@@ -2018,33 +2024,13 @@ void FastBootStep() {
     }
 }
 
-// Once the executable is in memory and the settings are read (RegisterGameOverrides runs before both): the main
-// routine is the first thing the entry calls after the SDK's start-up. The immediates, then the data words:
-// 0x2D7A48 frames per second (int), 0x2D7A68 / 0x2D7A6C one frame in seconds (float).
-void MainRoutine(lifted::Context& c) {
-    const int hz = LogicHz();
-    ApplyLogicRate(hz);
-    // The timing core measures each picture with Timer0 and clamps it to >= 1 blank: under virtual time (test runs)
-    // the timer used to advance in whole 1-ms slices, so 7-/8-ms readings at 120 Hz counted as a whole 8.34-ms blank
-    // (+3.7 % game time, FINDINGS "M3 confirmation"). Timer reads at the slice's own time and a slice ends on the
-    // blank (engine 98ff0a1 + f3e9e1b): game/guest 1.0025. Real time was always exact.
-    ps2host::SetVirtualTimerFine(true);
-    // 120 Hz needs 120-Hz guest blanks (the toolkit's guest_hz, engine d406476): twice NTSC's 59.94, so the Timer0 immediate
-    // (48.05 ticks/100 a blank = 576 kHz / 119.88) matches. A guest_hz setting or PS2HOST_GUEST_HZ given for the run
-    // wins (the engine read those already). 50 / 60: the engine's 59.94 stays.
-    if (hz == 120 && ps2host::Setting("guest_hz", "").empty() && std::getenv("PS2HOST_GUEST_HZ") == nullptr)
-        ps2host::SetGuestHz(119.88);
-    // (Diagnosis: logic_keep_pal_data=1 leaves the three data words at PAL's 50 / 1/50, as logic_keep_pal the code's.)
-    if (hz != 50 && !ps2host::SettingOn("logic_keep_pal_data")) {
-        const u32 step = hz == 120 ? 0x3C088889u : 0x3C888889u;   // 1/120, 1/60
-        generated::Write32(0x002D7A48u, static_cast<u32>(hz));
-        generated::Write32(0x002D7A68u, step);
-        generated::Write32(0x002D7A6Cu, step);
-    }
-    ps2host::Note("logic rate", std::to_string(hz) + " Hz");
-    // The PERFORMANCE OVERLAY's SPEED: the pictures a second the game is made for at this rate (one a blank).
-    if (hz == 120) ps2host::SetGamePictureRate(119.88);
-    else if (hz == 50) ps2host::SetGamePictureRate(50.0);
+// Once the executable is in memory and the settings are read (RegisterGameOverrides runs before both): the game's
+// start (ps2host::OnGameStart at the main routine 0x146388, the first thing the entry calls after the SDK's start-up;
+// consolidation A.6). The logic rate first (ps2host::logic_rate::Apply: the immediates, the virtual timer's fine
+// reads, 119.88-Hz guest blanks at 120, the data words 0x2D7A48 fps / 0x2D7A68 / 0x2D7A6C one frame in seconds, the
+// overlay's picture rate).
+void GameStart() {
+    ps2host::logic_rate::Apply(kLogicRateSpec);
     // ...and its SPEED from the blanks, not the pictures (the maintainer 2026-12-01: "30 FPS / 50 % feels like 60 /
     // 100 %"): GoW steps its logic by the time gone (dt from the blanks) and shows every other picture when behind,
     // so its game time is the blanks' time; FPS stays its pictures a second.
@@ -2053,7 +2039,8 @@ void MainRoutine(lifted::Context& c) {
     // 4x (PROFILE_BY=sampling); baked, the same pictures (5x and native refs 63/63), GPU -22..-26 % at 4x and -14..-21 %
     // at 1080 in the fight's windows, the renderer's thread -6.7 %, 1080 with aniso16 + FXAA ~100 -> ~116 pictures a
     // second; decodes 286k -> 673 by frame 8400. PS2HOST_GPU_BAKED_CLUT=0: the indices, as before.
-    ps2host::SetPaletteBakedDefault(true);
+    // (Since 12-14 in game.json "setting_defaults": palette_baked 1 - the engine applies it before the first picture
+    // and before a --gs-replay, with alpha_test / feedback fast and vif1_split 1, consolidation A.18.)
     // (The port setting gpu_cpu_clut - every CLUT load by the GS model against the brown HUD / magenta soldiers -
     // is gone since engine 510889e: CLUT loads look only at the blocks they read and a recording ends beside
     // GPU-held ones; clean both ways, without the 5.6 ms read-back a picture it cost - M5, 2026-11-26.)
@@ -2071,7 +2058,6 @@ void MainRoutine(lifted::Context& c) {
         gow2::MenuText(texts, "Language", 47.0f, 440.0f - 36.0f, gow2::kMenuGold);
         ps2host::SetGameTexts(texts);
     }
-    F_00146388(c);
 }
 
 // The loader's wait (2026-12-06, the maintainer: ~7 s of black window before the first picture, at every start):
@@ -2082,10 +2068,11 @@ void MainRoutine(lifted::Context& c) {
 // Only during the boot, until the first menu movie (MenuMovieSeen, as the fast boot): in the game's own loads (a save,
 // an area) it kept the music from starting - the bathhouse save silent (the maintainer's A/B 2026-12-06 evening: music
 // with loader_iop_slice=0, also with the fast boot on). Run setting loader_iop_slice=0 turns it off entirely.
-void LoaderWaitStep(lifted::Context& c) {
+// The toolkit's IOP poll site since 12-14 (ps2host::AddIopPollSite, consolidation A.23; its iop_poll_slice=0 turns
+// every site off): a slice, then the original, while this gate allows.
+bool LoaderWaitSlices() {
     static const bool slice = ps2host::Setting("loader_iop_slice", "1") != "0";
-    if (slice && !gow2::MenuMovieSeen()) ps2host::RunIopBetweenSteps();
-    F_0017F370(c);
+    return slice && !gow2::MenuMovieSeen();
 }
 
 // M2 check (test runs, log_disc_reads=1): does the game read PART2.PAK on the disc's second layer? SMPD maps a TOC
@@ -2601,38 +2588,10 @@ void PaletteCheck(lifted::Context& c) {
 // maintainer chose it over switching the display to 50 Hz). The counter is set so the game's own code shows or
 // holds; a blank with nothing queued keeps at most one picture's credit, as the console shows a late picture at once.
 // At 120 Hz (guest_hz 119.88) the same: 25/119.88 a blank, 4 or 5 blanks a picture.
-double g_movie_credit = 0.0;
-std::atomic<unsigned long long> g_movie_blank_ns{0};   // the guest blank a movie's handler last ran at
-void MovieBlank(lifted::Context& c, void (*original)(lifted::Context&)) {
-    g_movie_blank_ns.store(ps2host::LastVblankNs());
-    const s32 queued = s32(u32(generated::ReadU32(0x0033E240u)));
-    g_movie_credit += 25.0 / ps2host::GuestHz();
-    bool show = false;
-    if (queued > 0 && g_movie_credit >= 1.0) {
-        show = true;
-        g_movie_credit -= 1.0;
-    } else if (queued <= 0 && g_movie_credit > 1.0) {
-        g_movie_credit = 1.0;
-    }
-    generated::Write32(0x0033E264u, show ? 2u : 0u);
-    // M3 check (log_movie_cadence=1): per 600 blanks (10 s at 59.94 Hz, 5 s at 119.88) the pictures shown - 250.25
-    // (125.1 at 120 Hz) is the movie's own speed - and the blanks with nothing queued (the decoder behind). Both handlers count (the player uses one).
-    static const bool log_cadence = ps2host::SettingOn("log_movie_cadence");
-    if (log_cadence) {
-        static unsigned blanks = 0, shown = 0, empty = 0, window = 0;
-        ++blanks;
-        shown += show ? 1u : 0u;
-        empty += queued <= 0 ? 1u : 0u;
-        if (blanks == 600) {
-            char line[128];
-            std::snprintf(line, sizeof line, "movie cadence: %u pictures in 600 blanks, %u blanks with none queued",
-                          shown, empty);
-            ps2host::Note("movie cadence " + std::to_string(window++), line);
-            blanks = shown = empty = 0;
-        }
-    }
-    original(c);
-}
+// (The toolkit's frame_pacing::MovieCadence since 12-14: queued 0x33E240, counter 0x33E264, the same maths and the
+// log_movie_cadence line.)
+ps2host::frame_pacing::MovieCadence g_movie(0x0033E240u, 0x0033E264u);
+void MovieBlank(lifted::Context& c, void (*original)(lifted::Context&)) { g_movie.Blank(c, original); }
 void MovieBlankA(lifted::Context& c) { MovieBlank(c, F_002A8930); }
 void MovieBlankB(lifted::Context& c) { MovieBlank(c, F_002A8A58); }
 
@@ -2657,67 +2616,10 @@ void SndBatch(lifted::Context& c) {
     F_002A78D0(c);
 }
 
-// libkernel's COP0 Status readers (M1 bring-up 2026-11-24). The translator reads every mfc0 as 0
-// (engine/ps2decomp/lift.py), so these saw "interrupts off" and libkernel's start-a-thread routine 0x002D00E8
-// (used by libmc2's init 0x002B7B20 for its worker 0x002B85F0, and at boot) returned -1 before StartThread: the
-// memory card worker never ran and the game polled its first request forever. On the console a thread runs with
-// Status.IE = 1, and EIE follows di/ei - which the host keeps as c.interrupts_off. These answer that way.
-// 0x002CFC08: v0 = !(Status & IE) - "interrupts are disabled" (0 in a thread).
-void InterruptsDisabled(lifted::Context& c) { c.r[2] = 0; }
-// 0x002D4718 DisableIntr: v0 = whether EIE was set; interrupts off.
-void DisableIntr(lifted::Context& c) { c.r[2] = c.interrupts_off ? 0 : 1; c.interrupts_off = 1; }
-// 0x002D4768 EnableIntr: v0 = whether EIE was set; interrupts on.
-void EnableIntr(lifted::Context& c) { c.r[2] = c.interrupts_off ? 0 : 1; c.interrupts_off = 0; }
-
-// libmc2's command handlers not in ps2host/mc2.h yet (an audit 2026-11-24; names guessed): left to the game, they
-// would talk to MC2_S1 through dbcman 0x8000131C, whose zero answers read as success - a clean stop instead, so the
-// first use shows which one GoW II needs.
-// Diagnosis (M2 load test 2026-11-25): log_mc2=1 logs each bound libmc2 command - socket, the name at a1, a2..t1 and
-// the result - the first 400 calls ([mc2] lines). The save wrote BESCES-54206GOWII/, but Load answered "No God of
-// War II data found": which request finds nothing.
-template <void (*Handler)(lifted::Context&), u32 Command>
-void Mc2Logged(lifted::Context& c) {
-    static const bool on = ps2host::SettingOn("log_mc2");
-    if (!on) { Handler(c); return; }
-    static std::atomic<u32> logged{0};
-    std::string name;
-    const u32 at = u32(c.r[5]);
-    if (Command != 0x02 && at != 0)
-        for (u32 i = 0; i < 0x80; ++i) {
-            const char ch = char(generated::ReadU8(at + i));
-            if (!ch) break;
-            name += (ch >= 0x20 && ch < 0x7F) ? ch : '?';
-        }
-    const u64 a0 = c.r[4], a2 = c.r[6], a3 = c.r[7], t0 = c.r[8], t1 = c.r[9];
-    Handler(c);
-    if (logged.fetch_add(1) >= 400) return;
-    std::fprintf(stderr, "[mc2] picture %llu cmd 0x%02X socket %u name \"%s\" a2=%08X a3=%08X t0=%08X t1=%08X -> %08X\n",
-                 (unsigned long long)g_pictures.load(), Command, unsigned(a0), name.c_str(), unsigned(a2),
-                 unsigned(a3), unsigned(t0), unsigned(t1), unsigned(c.r[2]));
-    if (Command == 0x0A && t1 != 0)
-        std::fprintf(stderr, "[mc2]   GetDir count %u\n", unsigned(generated::ReadU32(u32(t1))));
-}
-
-template <u32 Address>
-void Mc2Unbound(lifted::Context&) {
-    char what[96];
-    std::snprintf(what, sizeof what, "libmc2 command handler 0x%08X (not bound to ps2host::mc2 yet)", Address);
-    throw ps2host::Unimplemented{what};
-}
-
-// 0x002D4D08 (M1 bring-up 2026-11-24): libkernel's kernel-mode register store - waits until COP0 Status.EIE is
-// clear (di), sets Status.EXL/ERL, `sw $a1, 0($a0)`, EPC = $ra, eret. Its callers 0x002D4D78 / 0x002D4D88 /
-// 0x002D4D98 load $a0 = 0xB0001000 / 0xB0001010 / 0xB0001020 (EE Timer 2 COUNT / MODE / COMP, uncached) and jump
-// to it with the value in $a1. The translator has no eret (engine/ps2decomp/r5900.py), so the first run stopped
-// there. What it does for the program is one word stored and a return to $ra; the interrupt masking around it
-// only keeps the store atomic on the console, and the host's device writes are atomic already.
-void KernelStore(lifted::Context& c) {
-    generated::Write32(u32(c.r[4]) & 0x1FFFFFFFu, u32(c.r[5]));
-}
-
-void SetTimer2Count(lifted::Context& c) { generated::Write32(0x10001000u, u32(c.r[4])); }
-void SetTimer2Mode(lifted::Context& c) { generated::Write32(0x10001010u, u32(c.r[4])); }
-void SetTimer2Comp(lifted::Context& c) { generated::Write32(0x10001020u, u32(c.r[4])); }
+// libkernel's COP0 Status readers, DisableIntr / EnableIntr, the kernel-mode store (eret) and its Timer 2 callers
+// (M1 bring-up 2026-11-24): the toolkit's ps2host::libkernel since 12-14 (libkernel_bindings.h; God of War has the
+// same sites). libmc2's command handlers: ps2host::mc2::BindHandlers (mc2.h) - the bound ones on the host's card,
+// the others a clean stop at their first use; log_mc2=1 as before.
 
 // The game's saves on a card (the full-card rotation, Option P 2026-12-09): ONE folder BESCES-54206GOWII with its
 // ten save files made in advance (data00..data10.bin) - neither folders nor files count them. Its index file of the
@@ -2749,7 +2651,7 @@ bool HudRanRecently() {
 }
 // A movie plays: its vertical-blank handler ran within the last 0.2 s of guest time (the movies are 4:3 PSS).
 bool MoviePlaying() {
-    const unsigned long long last = g_movie_blank_ns.load();
+    const unsigned long long last = g_movie.LastBlankNs();
     return last != 0 && ps2host::LastVblankNs() - last < 200000000ull;
 }
 }  // namespace gow2
@@ -2783,7 +2685,12 @@ void RegisterGameOverrides() {
     ps2host::Override(0x00216270u, SpendMagic, "spend magic - infinite_magic=1: the game's own InfiniteMagic flag while it runs");
     ps2host::Override(0x00216388u, EnoughMagic, "enough magic? - infinite_magic=1: the game's own InfiniteMagic flag while it runs");
     ps2host::Override(0x00191978u, MovieFinished, "movie finished? - skip_movies=1 ends each movie in its playback loop (test runs)");
-    ps2host::Override(0x0017F370u, LoaderWaitStep, "the loader's wait-loop body - the IOP runs beside it (real time)");
+    {   // the loader's wait-loop body - the IOP runs beside it (real time)
+        ps2host::IopPollSite loader_wait;
+        loader_wait.address = 0x0017F370u;
+        loader_wait.gate = LoaderWaitSlices;
+        ps2host::AddIopPollSite(loader_wait);
+    }
     ps2host::Override(0x00189ED8u, TimingCore, "timing core: the original, then the PART2 read check (log_disc_reads)");
     ps2host::Override(0x0016C498u, BloodDraw, "a drawing routine: BLOOD STAYS keeps the floor's blood marks (blood_stays)");
     ps2host::Override(0x001A9F10u, QteCheck, "the QTE prompt's check: AUTO QTE gives it the asked button (auto_qte)");
@@ -2804,6 +2711,7 @@ void RegisterGameOverrides() {
     ps2host::SetPadHook(HoldPad);
     ps2host::SetStickHook(WaggleStick);
     ps2host::Override(0x001584B0u, HudItemFree, "the HUD's item free - drops our hidden prompt instance's handle when the game frees it (the hisfight crash)");
+    ps2host::Override(0x001E1848u, SoundModeSet, "the sound mode's setter: a menu choice kept as sound_mode (issue #11)");
     ps2host::Override(0x001E75B8u, HudSymbolPlace, "the HUD symbol made: the door Circle smaller, bottom left (one_press_mash on)");
     ps2host::Override(0x0025A9A0u, ShowSymbol, "a HUD button symbol: hidden for AUTO QTE / ONE-PRESS MASH AUTO (auto_qte, one_press_mash)");
     ps2host::Override(0x002165B8u, MashAsk, "an object's button question: yes in the scene mash meter and the door grab (one_press_mash)");
@@ -2818,7 +2726,8 @@ void RegisterGameOverrides() {
     ps2host::Override(0x0018ABC8u, PictureEndWait, "the wait for the picture's end, called on its own: asleep (frame_end_sleep=0: spin)");
     ps2host::Override(0x0024AC80u, PairTest, "pair test over two rings - check_rings=1 checks both first (diagnosis)");
     ps2host::Override(0x001757B8u, PaletteCheck, "an object's VIF1 packet - check_palette=1 checks its matrices (diagnosis)");
-    ps2host::Override(0x00146388u, MainRoutine,"main routine: the 60-Hz immediates and data words first (logic_hz)");
+    ps2host::OnGameStart(GameStart);         // the logic rate, the menu font, the fast boot (logic_hz)
+    ps2host::SetMainRoutine(0x00146388u);
     ps2host::Override(0x0025BBA8u, BootScreens, "boot screens - no goLangSelect, the language comes from the settings");
     ps2host::Override(0x00174B08u, ResourceListChecked, "movie resource list - nodes that are no object skipped (Quit Game crash, German)");
     ps2host::Override(0x0026E858u, ScreenBits, "a save's screen bits - no \"Use Previous Screen Settings?\" (screen_prompt=1 keeps it)");
@@ -2829,27 +2738,22 @@ void RegisterGameOverrides() {
     // The memory card (M2): libmc2's worker 0x002B85F0 dispatches the request at 0x00344180 (+4 command) through the
     // table at 0x002F9AD0 (command - 2) to these handlers, a0 = the socket (a static audit 2026-11-24). The host's
     // handlers keep the card as a directory (--memcard DIR; the player's build: memcard/ beside the executable).
-    ps2host::Override(0x002B9950u, Mc2Logged<ps2host::mc2::GetInfo, 0x02>, "libmc2 command 0x02 GetInfo: the host's card");
-    ps2host::Override(0x002B9CE8u, Mc2Logged<ps2host::mc2::Format, 0x03>, "libmc2 command 0x03 Format: the host's card");
-    ps2host::Override(0x002BBBF0u, Mc2Logged<ps2host::mc2::ReadFile, 0x05>, "libmc2 command 0x05 ReadFile: the host's card");
-    ps2host::Override(0x002BBDE0u, Mc2Logged<ps2host::mc2::WriteFile, 0x06>, "libmc2 command 0x06 WriteFile: the host's card");
-    ps2host::Override(0x002BB6A0u, Mc2Logged<ps2host::mc2::Create, 0x07>, "libmc2 commands 0x07/0x0B Create/Mkdir: the host's card");
-    ps2host::Override(0x002BC6D0u, Mc2Logged<ps2host::mc2::GetDir, 0x0A>, "libmc2 command 0x0A GetDir: the host's card");
-    ps2host::Override(0x002BAA78u, Mc2Logged<ps2host::mc2::Lookup, 0x0E>, "libmc2 command 0x0E SearchFile's lookup: the host's card");
-    ps2host::Override(0x002BA618u, Mc2Unbound<0x002BA618u>, "libmc2 command 0x04 (Unformat?) - unbound, stops");
-    ps2host::Override(0x002BC3A0u, Mc2Unbound<0x002BC3A0u>, "libmc2 command 0x08 (Delete?) - unbound, stops");
-    ps2host::Override(0x002BCCC0u, Mc2Unbound<0x002BCCC0u>, "libmc2 command 0x09 (Rename?) - unbound, stops");
-    ps2host::Override(0x002BC5B8u, Mc2Unbound<0x002BC5B8u>, "libmc2 command 0x0C (Chdir?) - unbound, stops");
-    ps2host::Override(0x002BCBF0u, Mc2Unbound<0x002BCBF0u>, "libmc2 command 0x0D (ChgAttr?) - unbound, stops");
-    ps2host::Override(0x002BCE90u, Mc2Unbound<0x002BCE90u>, "libmc2 command 0x0F (GetEntSpace?) - unbound, stops");
-    ps2host::Override(0x002BE370u, Mc2Unbound<0x002BE370u>, "libmc2 command 0x10 (raw read?) - unbound, stops");
-    ps2host::Override(0x002BE528u, Mc2Unbound<0x002BE528u>, "libmc2 command 0x11 (raw write?) - unbound, stops");
-
-    ps2host::Override(0x002CFC08u, InterruptsDisabled, "libkernel: Status.IE clear? (mfc0 reads 0 in translation)");
-    ps2host::Override(0x002D4718u, DisableIntr, "libkernel DisableIntr: EIE from the host's di/ei state");
-    ps2host::Override(0x002D4768u, EnableIntr, "libkernel EnableIntr: EIE from the host's di/ei state");
-    ps2host::Override(0x002D4D08u, KernelStore, "libkernel kernel-mode store (sw a1,(a0) + eret): one word stored");
-    ps2host::Override(0x002D4D78u, SetTimer2Count, "libkernel Timer 2 COUNT store via 0x2D4D08 (eret)");
-    ps2host::Override(0x002D4D88u, SetTimer2Mode, "libkernel Timer 2 MODE store via 0x2D4D08 (eret)");
-    ps2host::Override(0x002D4D98u, SetTimer2Comp, "libkernel Timer 2 COMP store via 0x2D4D08 (eret)");
+    {   // libmc2's handlers by command (the worker's table 0x002F9AD0, command - 2): 0 none / the game's
+        static const u32 kMc2[ps2host::mc2::kCommands] = {
+            0,           0,           0x002B9950u, 0x002B9CE8u, 0x002BA618u, 0x002BBBF0u, 0x002BBDE0u, 0x002BB6A0u,
+            0x002BC3A0u, 0x002BCCC0u, 0x002BC6D0u, 0x002BB6A0u, 0x002BC5B8u, 0x002BCBF0u, 0x002BAA78u, 0x002BCE90u,
+            0x002BE370u, 0x002BE528u};
+        ps2host::mc2::BindHandlers(kMc2);
+    }
+    {
+        ps2host::libkernel::Sites kernel;
+        kernel.interrupts_disabled = 0x002CFC08u;
+        kernel.disable_intr = 0x002D4718u;
+        kernel.enable_intr = 0x002D4768u;
+        kernel.kernel_store = 0x002D4D08u;
+        kernel.timer2_count = 0x002D4D78u;
+        kernel.timer2_mode = 0x002D4D88u;
+        kernel.timer2_comp = 0x002D4D98u;
+        ps2host::libkernel::Bind(kernel);
+    }
 }

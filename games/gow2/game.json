@@ -1,11 +1,19 @@
 {
   "name": "God of War II (SCES-54206)",
   "title": "God of War II",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "iso": "../../disc/gow2_eu.iso",
   "executable": "SCES_542.06",
   "iop_modules": ["989NOMID.IRX", "SMPD.IRX"],
   "vu_float_option": true,
+  "runkit": {
+    "_comment": "the standard first-fight route (tools/m1/fight_route_args.sh: new game from the title, level 1, the first fight, L2 every 360 blanks; movies skipped, real time from the fight at 6400 as the 12-13/14 legs) and the measurement settings (tools/m1/his_measure_settings.ini: his settings + CIRCLE MASH AUTO, infinite magic, Switch prompts, V-Sync off) - runkit leg / baseline / boot take them, 2026-12-15",
+    "presses": ["cross@1800", "cross@2200", "cross@2800", "cross@3400", "cross@4000", "cross@4800", "square@5600", "square@6000", "triangle@6400", "square@6800", "square@7200", "triangle@7600", "square@8000", "l2@6400-6415", "l2@6760-6775", "l2@7120-7135", "l2@7480-7495", "l2@7840-7855", "l2@8200-8215"],
+    "play_from": 6400,
+    "measure_guard": {"anisotropic": "16", "antialiasing": "smaa", "aspect": "16:9", "better_shadows": "1", "blood_stays": "1", "bloom": "on", "bloom_strength": "3", "core_hints": "on", "fsr_preset": "performance", "logic_hz": "120", "natural_shadows": "1", "render_size_16:10": "1920x1200", "render_size_16:9": "1920x1080", "render_size_4:3": "1440x1080", "sharpening": "max", "stretch_cutscenes": "on", "upscaling": "linear", "game_language": "de", "vsync": "0", "skip_movies": "1", "one_press_mash": "auto", "infinite_magic": "1", "prompt_icons": "switch2", "texture_filtering": "accurate"}
+  },
+  "setting_defaults": {"alpha_test": "fast", "feedback": "fast", "palette_baked": "1", "vif1_split": "1"},
+  "vu_clip_latency": 2,
   "immediates": [
     "0x00186CC4", "0x00189F6C",
     "0x0012B9C4", "0x0018A030", "0x001A0D50", "0x001B8C00", "0x001BE850", "0x001BEA20", "0x001BF87C",
@@ -14,5 +22,42 @@
     "0x00189FD8", "0x00189FDC",
     "0x00102860", "0x00102864",
     "0x001B8C14", "0x001F68E0"
-  ]
+  ],
+  "logic_rate": {
+    "sites": [
+      {"at": "0x00186CC4", "site": "rate_int", "what": "addiu 50"},
+      {"at": "0x00189F6C", "site": "rate_int", "what": "addiu 50"},
+      {"at": "0x0012B9C4", "site": "rate_hi", "what": "lui 50.0"},
+      {"at": "0x0018A030", "site": "rate_hi", "what": "lui 50.0"},
+      {"at": "0x001A0D50", "site": "rate_hi", "what": "lui 50.0"},
+      {"at": "0x001B8C00", "site": "rate_hi", "fraction": 0.11, "what": "lui 50.11"},
+      {"at": "0x001BE850", "site": "rate_hi", "what": "lui 50.0"},
+      {"at": "0x001BEA20", "site": "rate_hi", "what": "lui 50.0"},
+      {"at": "0x001BF87C", "site": "rate_hi", "what": "lui 50.0"},
+      {"at": "0x001F68D0", "site": "rate_hi", "fraction": 0.15, "what": "lui 50.15"},
+      {"at": "0x001F7CB8", "site": "rate_hi", "what": "lui 50.0"},
+      {"at": "0x001F92D0", "site": "rate_hi", "what": "lui 50.0"},
+      {"at": "0x001FB214", "site": "rate_hi", "what": "lui 50.0"},
+      {"at": "0x0021B084", "site": "keep", "what": "lui 50.0 (the red souls: not a rate)"},
+      {"at": "0x00227E28", "site": "rate_hi", "what": "lui 50.0"},
+      {"at": "0x00228720", "site": "rate_hi", "what": "lui 50.0"},
+      {"at": "0x002388C0", "site": "rate_hi", "what": "lui 50.0"},
+      {"at": "0x0023ED80", "site": "rate_hi", "what": "lui 50.0"},
+      {"at": "0x00242BC0", "site": "rate_hi", "what": "lui 50.0"},
+      {"at": "0x00243120", "site": "rate_hi", "what": "lui 50.0"},
+      {"at": "0x0024430C", "site": "rate_hi", "what": "lui 50.0"},
+      {"at": "0x0024DA20", "site": "rate_hi", "what": "lui 50.0"},
+      {"at": "0x00189FD8", "site": "timer0_hi", "what": "lui 115.2"},
+      {"at": "0x00189FDC", "site": "timer0_lo", "what": "ori 115.2"},
+      {"at": "0x00102860", "site": "recip_sq_hi", "what": "lui 1/2500"},
+      {"at": "0x00102864", "site": "recip_sq_lo", "what": "ori 1/2500"},
+      {"at": "0x001B8C14", "site": "values", "at60": "keep", "at120": "0x3852", "what": "ori 0x70A4"},
+      {"at": "0x001F68E0", "site": "values", "at60": "keep", "at120": "0x4CCD", "what": "ori 0x999A"}
+    ],
+    "words": [
+      {"at": "0x002D7A48", "word": "rate"},
+      {"at": "0x002D7A68", "word": "recip"},
+      {"at": "0x002D7A6C", "word": "recip"}
+    ]
+  }
 }

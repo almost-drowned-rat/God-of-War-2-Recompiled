@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/almost-drowned-rat/God-of-War-2-Recompiled/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/almost-drowned-rat/God-of-War-2-Recompiled?include_prereleases&label=release"></a>
-  <img alt="Open beta" src="https://img.shields.io/badge/status-open%20beta-orange">
+  <img alt="Released" src="https://img.shields.io/badge/status-released-brightgreen">
   <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-informational">
   <img alt="Vulkan 1.3" src="https://img.shields.io/badge/renderer-Vulkan%201.3-red">
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-green"></a>
@@ -29,8 +29,7 @@ A static recompilation of *God of War II* (PlayStation 2, Europe/PAL, SCES-54206
 renderer and a set of modern extras: higher resolutions, widescreen, antialiasing, a 120 Hz mode, and a settings menu
 inside the game.
 
-> **Open beta.** This is the first public release (v0.4.1). The game is playable, but expect bugs - reports are very
-> welcome (see *Known issues*).
+> Reports are very welcome (see *Known issues*).
 
 > This project contains **no game data, no game code and no keys**. You need your own copy of the game (Europe/PAL
 > disc). The download holds a translator and a compiler: on the first start it translates **your** disc's program to
@@ -56,7 +55,7 @@ inside the game.
 
 ## Play in three steps
 
-1. **Download** `gow2_launcher.exe` from the [latest release](https://github.com/almost-drowned-rat/God-of-War-2-Recompiled/releases/tag/v0.4.0) into a folder you can write to.
+1. **Download** `GoW2-windows-x86_64.zip` from the [latest release](https://github.com/almost-drowned-rat/God-of-War-2-Recompiled/releases/latest) and unzip `gow2_launcher.exe` into a folder you can write to.
 2. **Start it and pick your disc image** - *God of War II* (Europe/PAL, SCES-54206) as ISO or CHD.
 3. **Press Go and wait once (about 12-15 minutes)** while your game is translated and compiled - then play. Every later
    start goes straight in.
@@ -75,13 +74,12 @@ inside the game.
 
 ## Getting started
 
-Direct downloads of the latest release:
-[`gow2_launcher.exe`](https://github.com/almost-drowned-rat/God-of-War-2-Recompiled/releases/download/v0.4.0/gow2_launcher.exe) ·
-[`GoW2-windows-x86_64.zip`](https://github.com/almost-drowned-rat/God-of-War-2-Recompiled/releases/download/v0.4.0/GoW2-windows-x86_64.zip)
+Direct download of the latest release:
+[`GoW2-windows-x86_64.zip`](https://github.com/almost-drowned-rat/God-of-War-2-Recompiled/releases/latest/download/GoW2-windows-x86_64.zip)
 
-1. Download `gow2_launcher.exe` from the [Releases](../../releases) page and put it in a folder you can write to
-   (not *Program Files*) - the game keeps its saves and settings in that folder. (`GoW2-windows-x86_64.zip` is the
-   same launcher with `recomplauncher.json`, for RecompLauncher.)
+1. Download `GoW2-windows-x86_64.zip` from the [Releases](../../releases) page and unzip `gow2_launcher.exe` into a
+   folder you can write to (not *Program Files*) - the game keeps its saves and settings in that folder. (The zip's
+   `recomplauncher.json` is for RecompLauncher.)
 2. Start it - it is the only program on top of the folder, now and later. A small window asks for your disc image
    and the folder the game is set up in.
 3. Press **Go**. The first start translates and compiles the game (into the `data` folder) and **unpacks your disc
@@ -162,20 +160,19 @@ Up / down chooses a line, left / right changes it, **Square** sets a line back t
 
 ## Known issues
 
-- This is an **open beta**. If something looks or sounds wrong, please open an issue with the log - I will try to
-  fix each one as fast as I can.
-- **FRAME RATE 120** is only a placeholder at the moment, it does work but for choose for your own sake **60**, it is the better choice.
+- If something looks or sounds wrong, please open an issue with the log.
+- **FRAME RATE 120** needs a strong CPU; **60** is the safe choice.
 
 ## Building from source
 
 This repository holds the port's own code (`games/gow2/port`: the game's hooks, the OPTIONS and RECOMP OPTIONS
 pages), its configuration and analysis scripts (`tools/analysis`); the toolkit is
-[ps2recomp-option-p](https://github.com/almost-drowned-rat/ps2recomp-option-p) (the `engine` submodule). The release
+[Option-P](https://github.com/almost-drowned-rat/Option-P) (the `engine` submodule). The release
 is built with the toolkit's `tools/player_release.py`; the translation itself runs from your disc image.
 
 ## Credits and licences
 
-- The toolkit, ps2recomp-option-p, is my fork of [ps2-port-engine](https://github.com/danielgomesvieira2000/ps2-port-engine).
+- The toolkit, Option-P, is my fork of [ps2-port-engine](https://github.com/danielgomesvieira2000/ps2-port-engine).
 - Fonts and libraries: Liberation Sans (SIL Open Font License 1.1), SDL3 (zlib), stb_truetype and stb_image (MIT /
   public domain), pl_mpeg (MIT), miniz (MIT), xxHash (BSD-2-Clause), bcdec (MIT), minimp3 (CC0), AMD FidelityFX FSR 1
   (MIT), SMAA (MIT), libchdr (BSD-3-Clause). Their licence texts are in the toolkit's `LICENSES` folder.
